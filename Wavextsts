@@ -263,768 +263,654 @@ local function t(key: string): string
 	return pack[key] or I18N.EN[key] or key
 end
 
-local localizedLabels: { { label: TextLabel | TextButton, key: string } } = {}
+local close: TextButton
+local bindCamera: () -> ()
 
-local panel: Frame = create("Frame", {
-	Name = "Panel",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(640, 427),
-	BackgroundColor3 = Color3.fromRGB(41, 48, 60),
-	BackgroundTransparency = 0.16,
-	BorderSizePixel = 0,
-	ClipsDescendants = true,
-	Active = true,
-}, gui)
+do
+	local TweenService = getService("TweenService")
 
-corner(panel, 12)
-stroke(panel, 0.72)
-gradient(panel, Color3.fromRGB(61, 69, 83), Color3.fromRGB(12, 17, 24))
+	local ACCENT = Color3.fromRGB(255, 140, 40)
+	local ACCENT_2 = Color3.fromRGB(255, 200, 96)
+	local BG_COLOR = Color3.fromRGB(11, 11, 14)
+	local CARD_COLOR = Color3.fromRGB(22, 22, 27)
+	local TEXT_COLOR = Color3.fromRGB(236, 236, 242)
+	local MUTED_COLOR = Color3.fromRGB(128, 128, 140)
+	local DARK_TEXT = Color3.fromRGB(20, 14, 6)
+	local WHITE = Color3.new(1, 1, 1)
+	local PANEL_W = 440
+	local PANEL_H = 348
+	local BUBBLE = 56
 
-local scale: UIScale = create("UIScale", {
-	Name = "Scale",
-	Scale = 1,
-}, panel)
+	local localizedLabels: { { label: TextLabel | TextButton, key: string } } = {}
+	local activeTab = "Main"
+	local isOpen = false
+	local panelPlaced = false
+	local fitScale = 1
 
-create("Frame", {
-	Name = "TopReflection",
-	Position = UDim2.new(0, 12, 0, 1),
-	Size = UDim2.new(1, -24, 0, 1),
-	BackgroundColor3 = Color3.new(1, 1, 1),
-	BackgroundTransparency = 0.87,
-	BorderSizePixel = 0,
-}, panel)
-
-local sidebarDivider: Frame = create("Frame", {
-	Name = "SidebarDivider",
-	Position = UDim2.fromOffset(178, 0),
-	Size = UDim2.new(0, 1, 1, 0),
-	BackgroundColor3 = Color3.fromRGB(225, 235, 255),
-	BackgroundTransparency = 0.9,
-	BorderSizePixel = 0,
-}, panel)
-
-local brand: TextLabel = text(panel, "Brand", "CPIOA", 19, 19, 150, 21, 15)
-brand.Font = Enum.Font.GothamBlack
-
-local main: TextButton = button(panel, "Main", "", 9, 57, 160, 40)
-main.TextSize = 12
-main.TextXAlignment = Enum.TextXAlignment.Left
-main.BackgroundColor3 = Color3.fromRGB(219, 234, 255)
-main.BackgroundTransparency = 0.88
-corner(main, 6)
-local mainStroke: UIStroke = stroke(main, 0.92)
-local indicator: Frame = create("Frame", {
-	Name = "Indicator",
-	Position = UDim2.fromOffset(0, 9),
-	Size = UDim2.fromOffset(2, 22),
-	BackgroundColor3 = Color3.fromRGB(203, 221, 235),
-	BorderSizePixel = 0,
-}, main)
-corner(indicator, 1)
-
-local bolt: Frame = create("Frame", {
-	Name = "Bolt",
-	Position = UDim2.fromOffset(14, 11),
-	Size = UDim2.fromOffset(18, 18),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-}, main)
-
-local boltUpper: Frame = create("Frame", {
-	Name = "Upper",
-	Position = UDim2.fromOffset(7, 2),
-	Size = UDim2.fromOffset(5, 8),
-	Rotation = 18,
-	BackgroundColor3 = Color3.fromRGB(203, 221, 235),
-	BorderSizePixel = 0,
-}, bolt)
-
-local boltLower: Frame = create("Frame", {
-	Name = "Lower",
-	Position = UDim2.fromOffset(5, 8),
-	Size = UDim2.fromOffset(5, 8),
-	Rotation = 18,
-	BackgroundColor3 = Color3.fromRGB(203, 221, 235),
-	BorderSizePixel = 0,
-}, bolt)
-
-local mainLabel: TextLabel = text(main, "Label", "Main", 40, 0, 110, 40, 12, Color3.fromRGB(228, 235, 245))
-
-local defenseTab: TextButton = button(panel, "Defense", "", 9, 105, 160, 40)
-defenseTab.TextSize = 12
-defenseTab.TextXAlignment = Enum.TextXAlignment.Left
-defenseTab.BackgroundColor3 = Color3.fromRGB(219, 234, 255)
-defenseTab.BackgroundTransparency = 1
-corner(defenseTab, 6)
-local defenseStroke: UIStroke = stroke(defenseTab, 1)
-local defenseIndicator: Frame = create("Frame", {
-	Name = "Indicator",
-	Position = UDim2.fromOffset(0, 9),
-	Size = UDim2.fromOffset(2, 22),
-	BackgroundColor3 = Color3.fromRGB(203, 221, 235),
-	BorderSizePixel = 0,
-	Visible = false,
-}, defenseTab)
-corner(defenseIndicator, 1)
-
-local defenseIconParts: { Frame } = {}
-for _, pos in ipairs({ Vector2.new(15, 13), Vector2.new(23, 13), Vector2.new(15, 21), Vector2.new(23, 21) }) do
-	local cell: Frame = create("Frame", {
-		Position = UDim2.fromOffset(pos.X, pos.Y),
-		Size = UDim2.fromOffset(6, 6),
-		BorderSizePixel = 0,
-		BackgroundColor3 = Color3.fromRGB(161, 170, 184),
-	}, defenseTab)
-	corner(cell, 2)
-	table.insert(defenseIconParts, cell)
-end
-local defenseLabel: TextLabel = text(defenseTab, "Label", "Defense", 40, 0, 110, 40, 12, Color3.fromRGB(161, 170, 184))
-
-local stealTab: TextButton = button(panel, "Steal", "", 9, 153, 160, 40)
-stealTab.TextSize = 12
-stealTab.TextXAlignment = Enum.TextXAlignment.Left
-stealTab.BackgroundColor3 = Color3.fromRGB(219, 234, 255)
-stealTab.BackgroundTransparency = 1
-corner(stealTab, 6)
-local stealStroke: UIStroke = stroke(stealTab, 1)
-local stealIndicator: Frame = create("Frame", {
-	Name = "Indicator",
-	Position = UDim2.fromOffset(0, 9),
-	Size = UDim2.fromOffset(2, 22),
-	BackgroundColor3 = Color3.fromRGB(203, 221, 235),
-	BorderSizePixel = 0,
-	Visible = false,
-}, stealTab)
-corner(stealIndicator, 1)
-
-local stealIconParts: { Frame } = {}
-for _, spec in ipairs({
-	{ x = 16, y = 14, w = 11, h = 11, rot = 45 },
-	{ x = 20, y = 18, w = 3, h = 3, rot = 45 },
-}) do
-	local part: Frame = create("Frame", {
-		Position = UDim2.fromOffset(spec.x, spec.y),
-		Size = UDim2.fromOffset(spec.w, spec.h),
-		Rotation = spec.rot,
-		BorderSizePixel = 0,
-		BackgroundColor3 = Color3.fromRGB(161, 170, 184),
-	}, stealTab)
-	corner(part, 2)
-	table.insert(stealIconParts, part)
-end
-local stealLabel: TextLabel = text(stealTab, "Label", "Steal", 40, 0, 110, 40, 12, Color3.fromRGB(161, 170, 184))
-
-local miscTab: TextButton = button(panel, "Misc", "", 9, 201, 160, 40)
-miscTab.TextSize = 12
-miscTab.TextXAlignment = Enum.TextXAlignment.Left
-miscTab.BackgroundColor3 = Color3.fromRGB(219, 234, 255)
-miscTab.BackgroundTransparency = 1
-corner(miscTab, 6)
-local miscStroke: UIStroke = stroke(miscTab, 1)
-local miscIndicator: Frame = create("Frame", {
-	Name = "Indicator",
-	Position = UDim2.fromOffset(0, 9),
-	Size = UDim2.fromOffset(2, 22),
-	BackgroundColor3 = Color3.fromRGB(203, 221, 235),
-	BorderSizePixel = 0,
-	Visible = false,
-}, miscTab)
-corner(miscIndicator, 1)
-
-local miscIconParts: { Frame } = {}
-for _, spec in ipairs({
-	{ x = 15, y = 14, w = 14, h = 2 },
-	{ x = 15, y = 19, w = 14, h = 2 },
-	{ x = 15, y = 24, w = 10, h = 2 },
-}) do
-	local bar: Frame = create("Frame", {
-		Position = UDim2.fromOffset(spec.x, spec.y),
-		Size = UDim2.fromOffset(spec.w, spec.h),
-		BorderSizePixel = 0,
-		BackgroundColor3 = Color3.fromRGB(161, 170, 184),
-	}, miscTab)
-	corner(bar, 1)
-	table.insert(miscIconParts, bar)
-end
-local miscLabel: TextLabel = text(miscTab, "Label", "Misc", 40, 0, 110, 40, 12, Color3.fromRGB(161, 170, 184))
-
-local header: Frame = create("Frame", {
-	Name = "Header",
-	Position = UDim2.fromOffset(179, 0),
-	Size = UDim2.fromOffset(461, 56),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-	Active = false,
-}, panel)
-
-local heading: TextLabel = text(header, "Title", "Main", 21, 0, 250, 56, 13)
-heading.Font = Enum.Font.GothamBlack
-heading.TextTruncate = Enum.TextTruncate.AtEnd
-
-local headerLine: Frame = create("Frame", {
-	Name = "Divider",
-	Position = UDim2.new(0, 0, 1, -1),
-	Size = UDim2.new(1, 0, 0, 1),
-	BackgroundColor3 = Color3.fromRGB(225, 235, 255),
-	BackgroundTransparency = 0.9,
-	BorderSizePixel = 0,
-}, header)
-
-local langBox: Frame = create("Frame", {
-	Name = "LangSwitch",
-	Position = UDim2.fromOffset(297, 14),
-	Size = UDim2.fromOffset(68, 28),
-	BackgroundColor3 = Color3.fromRGB(10, 17, 25),
-	BackgroundTransparency = 0.6,
-	BorderSizePixel = 0,
-}, header)
-corner(langBox, 6)
-stroke(langBox, 0.88)
-
-local ptBtn: TextButton = button(langBox, "PT", "PT", 2, 2, 31, 24)
-ptBtn.TextSize = 11
-ptBtn.Font = Enum.Font.GothamBold
-corner(ptBtn, 5)
-
-local enBtn: TextButton = button(langBox, "EN", "EN", 35, 2, 31, 24)
-enBtn.TextSize = 11
-enBtn.Font = Enum.Font.GothamBold
-corner(enBtn, 5)
-
-local minimize: TextButton = button(header, "Minimize", "-", 375, 14, 24, 28)
-local close: TextButton = button(header, "Close", "×", 409, 14, 24, 28)
-
-local content: ScrollingFrame = create("ScrollingFrame", {
-	Name = "Settings",
-	Position = UDim2.fromOffset(200, 68),
-	Size = UDim2.fromOffset(418, 338),
-	CanvasSize = UDim2.fromOffset(0, 578),
-	ScrollBarThickness = 2,
-	ScrollBarImageColor3 = Color3.fromRGB(161, 170, 184),
-	ScrollBarImageTransparency = 0.55,
-	ElasticBehavior = Enum.ElasticBehavior.Never,
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-	ClipsDescendants = true,
-}, panel)
-local mainSection: TextLabel = text(content, "Section", t("Sec_Main"), 4, 0, 300, 12, 10, Color3.fromRGB(152, 164, 182))
-
-local defenseContent: Frame = create("Frame", {
-	Name = "DefenseSettings",
-	Position = UDim2.fromOffset(200, 68),
-	Size = UDim2.fromOffset(418, 338),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-	ClipsDescendants = true,
-	Visible = false,
-}, panel)
-local defenseSection: TextLabel = text(defenseContent, "Section", t("Sec_Defense"), 4, 0, 300, 12, 10, Color3.fromRGB(152, 164, 182))
-
-local stealContent: Frame = create("Frame", {
-	Name = "StealSettings",
-	Position = UDim2.fromOffset(200, 68),
-	Size = UDim2.fromOffset(418, 338),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-	ClipsDescendants = true,
-	Visible = false,
-}, panel)
-local stealSection: TextLabel = text(stealContent, "Section", t("Sec_Steal"), 4, 0, 300, 12, 10, Color3.fromRGB(152, 164, 182))
-
-local miscContent: Frame = create("Frame", {
-	Name = "MiscSettings",
-	Position = UDim2.fromOffset(200, 68),
-	Size = UDim2.fromOffset(418, 338),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-	ClipsDescendants = true,
-	Visible = false,
-}, panel)
-local miscSection: TextLabel = text(miscContent, "Section", t("Sec_Misc"), 4, 0, 300, 12, 10, Color3.fromRGB(152, 164, 182))
-
-local function addToggle(attrName: string, labelText: string, y: number, container: GuiObject, rowHeight: number?)
-	local h = rowHeight or 42
-	local w = if container:IsA("ScrollingFrame") then 410 else 418
-	local row: Frame = create("Frame", {
-		Name = attrName,
-		Position = UDim2.fromOffset(0, y),
-		Size = UDim2.fromOffset(w, h),
-		BackgroundColor3 = Color3.fromRGB(220, 231, 250),
-		BackgroundTransparency = 0.95,
-		BorderSizePixel = 0,
-	}, container)
-	corner(row, 10)
-	stroke(row, 0.9)
-	local lbl: TextLabel = text(row, "Label", t(attrName), 16, 0, w - 90, h, 12)
-	lbl.TextTruncate = Enum.TextTruncate.AtEnd
-	table.insert(localizedLabels, { label = lbl, key = attrName })
-	local control: TextButton = button(row, "Toggle", "", w - 53, math.floor((h - 20) / 2), 37, 20)
-	control.BackgroundTransparency = 0.32
-	control.BackgroundColor3 = Color3.fromRGB(12, 19, 28)
-	corner(control, 20)
-	local outline: UIStroke = stroke(control, 0.9)
-	local knob: Frame = create("Frame", {
-		Name = "Knob",
-		Position = UDim2.fromOffset(2, 2),
-		Size = UDim2.fromOffset(16, 16),
-		BackgroundColor3 = Color3.fromRGB(155, 170, 188),
-		BorderSizePixel = 0,
-	}, control)
-	corner(knob, 16)
-
-	local function refresh()
-		local enabled = gui:GetAttribute(attrName) == true
-		outline.Transparency = if enabled then 0.65 else 0.9
-		control.BackgroundColor3 = if enabled then Color3.fromRGB(87, 124, 112) else Color3.fromRGB(12, 19, 28)
-		knob.Position = UDim2.fromOffset(if enabled then 19 else 2, 2)
-		knob.BackgroundColor3 = if enabled then Color3.fromRGB(213, 237, 224) else Color3.fromRGB(155, 170, 188)
+	local function outline(parent: Instance, color: Color3, transparency: number, thickness: number?): UIStroke
+		return create("UIStroke", {
+			Color = color,
+			Transparency = transparency,
+			Thickness = thickness or 1,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		}, parent)
 	end
 
-	trackConn(control.Activated:Connect(function()
-		gui:SetAttribute(attrName, not (gui:GetAttribute(attrName) == true))
-	end))
-	trackConn(gui:GetAttributeChangedSignal(attrName):Connect(refresh))
-	refresh()
-end
+	local function newLabel(parent: Instance, name: string, content: string, size: number, color: Color3, font: Enum.Font?): TextLabel
+		return create("TextLabel", {
+			Name = name,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Font = font or Enum.Font.GothamMedium,
+			Text = content,
+			TextSize = size,
+			TextColor3 = color,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Center,
+		}, parent)
+	end
 
-local function addSelector(
-	attrName: string,
-	labelText: string,
-	y: number,
-	container: GuiObject,
-	options: { { label: string?, labelKey: string?, value: number } },
-	boxHeight: number?
-)
-	local h = boxHeight or 50
-	local w = if container:IsA("ScrollingFrame") then 410 else 418
-	local btnH = math.max(24, h - 16)
-	local btnY = math.floor((h - btnH) / 2)
-	local box: Frame = create("Frame", {
-		Name = attrName .. "Box",
-		Position = UDim2.fromOffset(0, y),
-		Size = UDim2.fromOffset(w, h),
-		BackgroundColor3 = Color3.fromRGB(10, 17, 25),
-		BackgroundTransparency = 0.88,
+	local function tween(obj: Instance, duration: number, props: { [string]: any })
+		pcall(function()
+			TweenService:Create(obj, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props):Play()
+		end)
+	end
+
+	local function viewport(): Vector2
+		if gui.Parent and gui.AbsoluteSize.X > 0 and gui.AbsoluteSize.Y > 0 then
+			return gui.AbsoluteSize
+		end
+		local camera = Workspace.CurrentCamera
+		if camera and camera.ViewportSize.X > 0 and camera.ViewportSize.Y > 0 then
+			return camera.ViewportSize
+		end
+		return Vector2.new(1280, 720)
+	end
+
+	local function clampXY(x: number, y: number, w: number, h: number, ax: number, ay: number): (number, number)
+		local vp = viewport()
+		local minX, minY = w * ax, h * ay
+		local maxX, maxY = math.max(minX, vp.X - w * (1 - ax)), math.max(minY, vp.Y - h * (1 - ay))
+		return math.floor(math.clamp(x, minX, maxX) + 0.5), math.floor(math.clamp(y, minY, maxY) + 0.5)
+	end
+
+	-- ===== painel =====
+	local panel: Frame = create("Frame", {
+		Name = "Panel",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(PANEL_W, PANEL_H),
+		Size = UDim2.fromOffset(PANEL_W, PANEL_H),
+		BackgroundColor3 = BG_COLOR,
+		BackgroundTransparency = 0.03,
 		BorderSizePixel = 0,
-	}, container)
-	corner(box, 10)
-	stroke(box, 0.91)
-	local cap: TextLabel = text(box, "Caption", t(attrName), 14, 0, 96, h, 11, Color3.fromRGB(152, 164, 182))
-	table.insert(localizedLabels, { label = cap, key = attrName })
+		ClipsDescendants = true,
+		Active = true,
+		Visible = false,
+	}, gui)
+	corner(panel, 16)
+	outline(panel, WHITE, 0.9, 1)
+	local panelScale: UIScale = create("UIScale", { Name = "Scale", Scale = 1 }, panel)
 
-	local entries: { { value: number, btn: TextButton, outline: UIStroke } } = {}
-	local count = #options
-	local startX = 114
-	local totalW = w - 124
-	local gap = 6
-	local btnW = math.floor((totalW - gap * (count - 1)) / count)
+	local topBar: Frame = create("Frame", {
+		Name = "AccentBar",
+		Size = UDim2.new(1, 0, 0, 2),
+		BackgroundColor3 = WHITE,
+		BorderSizePixel = 0,
+	}, panel)
+	gradient(topBar, ACCENT, ACCENT_2).Rotation = 0
 
-	local function refresh()
-		local current = gui:GetAttribute(attrName)
-		for _, entry in ipairs(entries) do
-			local selected = current == entry.value
-			entry.btn.BackgroundColor3 = if selected then Color3.fromRGB(138, 180, 166) else Color3.fromRGB(235, 242, 255)
-			entry.btn.BackgroundTransparency = if selected then 0.85 else 0.97
-			entry.btn.TextColor3 = if selected then Color3.fromRGB(237, 248, 242) else Color3.fromRGB(161, 170, 184)
-			entry.outline.Transparency = if selected then 0.7 else 0.9
+	local header: Frame = create("Frame", {
+		Name = "Header",
+		Position = UDim2.fromOffset(0, 2),
+		Size = UDim2.new(1, 0, 0, 54),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Active = true,
+	}, panel)
+
+	local titleRow: Frame = create("Frame", {
+		Name = "Title",
+		Position = UDim2.fromOffset(16, 0),
+		Size = UDim2.new(1, -170, 1, 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+	}, header)
+	create("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 8),
+	}, titleRow)
+
+	local brand = newLabel(titleRow, "Brand", 'Wave<font color="rgb(255,140,40)">X</font>', 21, TEXT_COLOR, Enum.Font.GothamBlack)
+	brand.RichText = true
+	brand.AutomaticSize = Enum.AutomaticSize.X
+	brand.Size = UDim2.fromOffset(0, 24)
+	brand.LayoutOrder = 1
+
+	local gameName = newLabel(titleRow, "GameName", "Basketball Zero", 13, Color3.fromRGB(150, 150, 160), Enum.Font.GothamMedium)
+	gameName.AutomaticSize = Enum.AutomaticSize.X
+	gameName.Size = UDim2.fromOffset(0, 24)
+	gameName.TextTruncate = Enum.TextTruncate.AtEnd
+	gameName.LayoutOrder = 2
+
+	local controls: Frame = create("Frame", {
+		Name = "Controls",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -12, 0.5, 0),
+		Size = UDim2.fromOffset(134, 28),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+	}, header)
+	create("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 6),
+	}, controls)
+
+	local langBox: Frame = create("Frame", {
+		Name = "Lang",
+		Size = UDim2.fromOffset(64, 26),
+		BackgroundColor3 = CARD_COLOR,
+		BorderSizePixel = 0,
+		LayoutOrder = 1,
+	}, controls)
+	corner(langBox, 8)
+	outline(langBox, WHITE, 0.92, 1)
+	local ptBtn: TextButton = button(langBox, "PT", "PT", 2, 2, 30, 22)
+	ptBtn.TextSize = 11
+	ptBtn.BackgroundTransparency = 0
+	corner(ptBtn, 6)
+	local enBtn: TextButton = button(langBox, "EN", "EN", 32, 2, 30, 22)
+	enBtn.TextSize = 11
+	enBtn.BackgroundTransparency = 0
+	corner(enBtn, 6)
+
+	local hideBtn: TextButton = button(controls, "Hide", "–", 0, 0, 28, 26)
+	hideBtn.LayoutOrder = 2
+	hideBtn.BackgroundTransparency = 0
+	hideBtn.BackgroundColor3 = CARD_COLOR
+	hideBtn.TextColor3 = TEXT_COLOR
+	corner(hideBtn, 8)
+
+	close = button(controls, "Close", "×", 0, 0, 28, 26)
+	close.LayoutOrder = 3
+	close.BackgroundTransparency = 0
+	close.BackgroundColor3 = CARD_COLOR
+	close.TextColor3 = Color3.fromRGB(255, 120, 110)
+	corner(close, 8)
+
+	create("Frame", {
+		Name = "Divider",
+		Position = UDim2.fromOffset(16, 57),
+		Size = UDim2.new(1, -32, 0, 1),
+		BackgroundColor3 = WHITE,
+		BackgroundTransparency = 0.93,
+		BorderSizePixel = 0,
+	}, panel)
+
+	-- ===== abas =====
+	local tabBar: Frame = create("Frame", {
+		Name = "Tabs",
+		Position = UDim2.fromOffset(16, 66),
+		Size = UDim2.new(1, -32, 0, 30),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+	}, panel)
+
+	local host: Frame = create("Frame", {
+		Name = "Pages",
+		Position = UDim2.fromOffset(16, 104),
+		Size = UDim2.new(1, -32, 1, -118),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+	}, panel)
+
+	local tabNames = { "Main", "Defense", "Steal", "Misc" }
+	local tabButtons: { [string]: { btn: TextButton, outline: UIStroke } } = {}
+	local pages: { [string]: { frame: ScrollingFrame, order: number } } = {}
+
+	for index, name in ipairs(tabNames) do
+		local n = #tabNames
+		local gap = 6
+		local tabBtn: TextButton = button(tabBar, name, t("Tab_" .. name), 0, 0, 0, 0)
+		tabBtn.Position = UDim2.new((index - 1) / n, (index - 1) * gap / n, 0, 0)
+		tabBtn.Size = UDim2.new(1 / n, -gap * (n - 1) / n, 1, 0)
+		tabBtn.TextSize = 12
+		tabBtn.BackgroundColor3 = ACCENT
+		tabBtn.BackgroundTransparency = 1
+		corner(tabBtn, 9)
+		local tabStroke = outline(tabBtn, ACCENT, 1, 1)
+		tabButtons[name] = { btn = tabBtn, outline = tabStroke }
+		table.insert(localizedLabels, { label = tabBtn, key = "Tab_" .. name })
+
+		local scroller: ScrollingFrame = create("ScrollingFrame", {
+			Name = name .. "Page",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 3,
+			ScrollBarImageColor3 = ACCENT,
+			ScrollBarImageTransparency = 0.4,
+			ScrollingDirection = Enum.ScrollingDirection.Y,
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			CanvasSize = UDim2.new(),
+			ElasticBehavior = Enum.ElasticBehavior.Never,
+			Visible = false,
+		}, host)
+		create("UIListLayout", {
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 6),
+		}, scroller)
+		create("UIPadding", {
+			PaddingRight = UDim.new(0, 8),
+			PaddingBottom = UDim.new(0, 6),
+		}, scroller)
+		pages[name] = { frame = scroller, order = 0 }
+	end
+
+	local function nextOrder(page: { frame: ScrollingFrame, order: number }): number
+		page.order = page.order + 1
+		return page.order
+	end
+
+	local function addSection(pageName: string, key: string)
+		local page = pages[pageName]
+		local lbl = newLabel(page.frame, "Section", t(key), 10, MUTED_COLOR, Enum.Font.GothamBold)
+		lbl.Size = UDim2.new(1, 0, 0, 16)
+		lbl.LayoutOrder = nextOrder(page)
+		table.insert(localizedLabels, { label = lbl, key = key })
+	end
+
+	local function addToggle(pageName: string, attrName: string)
+		local page = pages[pageName]
+		local row: TextButton = button(page.frame, attrName, "", 0, 0, 0, 40)
+		row.Size = UDim2.new(1, 0, 0, 40)
+		row.LayoutOrder = nextOrder(page)
+		row.BackgroundColor3 = CARD_COLOR
+		row.BackgroundTransparency = 0
+		corner(row, 10)
+		local rowStroke = outline(row, WHITE, 0.94, 1)
+
+		local lbl = newLabel(row, "Label", t(attrName), 12, TEXT_COLOR, Enum.Font.GothamMedium)
+		lbl.Position = UDim2.fromOffset(14, 0)
+		lbl.Size = UDim2.new(1, -74, 1, 0)
+		lbl.TextTruncate = Enum.TextTruncate.AtEnd
+		table.insert(localizedLabels, { label = lbl, key = attrName })
+
+		local pill: Frame = create("Frame", {
+			Name = "Pill",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -12, 0.5, 0),
+			Size = UDim2.fromOffset(38, 20),
+			BackgroundColor3 = Color3.fromRGB(40, 40, 48),
+			BorderSizePixel = 0,
+		}, row)
+		corner(pill, 10)
+		local knob: Frame = create("Frame", {
+			Name = "Knob",
+			Position = UDim2.fromOffset(2, 2),
+			Size = UDim2.fromOffset(16, 16),
+			BackgroundColor3 = Color3.fromRGB(150, 150, 162),
+			BorderSizePixel = 0,
+		}, pill)
+		corner(knob, 8)
+
+		local first = true
+		local function refresh()
+			local enabled = gui:GetAttribute(attrName) == true
+			local pillColor = if enabled then ACCENT else Color3.fromRGB(40, 40, 48)
+			local knobColor = if enabled then WHITE else Color3.fromRGB(150, 150, 162)
+			local knobPos = UDim2.fromOffset(if enabled then 20 else 2, 2)
+			rowStroke.Color = if enabled then ACCENT else WHITE
+			rowStroke.Transparency = if enabled then 0.65 else 0.94
+			if first then
+				first = false
+				pill.BackgroundColor3 = pillColor
+				knob.BackgroundColor3 = knobColor
+				knob.Position = knobPos
+			else
+				tween(pill, 0.14, { BackgroundColor3 = pillColor })
+				tween(knob, 0.14, { Position = knobPos, BackgroundColor3 = knobColor })
+			end
+		end
+
+		trackConn(row.Activated:Connect(function()
+			gui:SetAttribute(attrName, not (gui:GetAttribute(attrName) == true))
+		end))
+		trackConn(gui:GetAttributeChangedSignal(attrName):Connect(refresh))
+		refresh()
+	end
+
+	local function addSelector(pageName: string, attrName: string, options: { { label: string, value: number } })
+		local page = pages[pageName]
+		local box: Frame = create("Frame", {
+			Name = attrName .. "Box",
+			Size = UDim2.new(1, 0, 0, 62),
+			BackgroundColor3 = CARD_COLOR,
+			BorderSizePixel = 0,
+			LayoutOrder = nextOrder(page),
+		}, page.frame)
+		corner(box, 10)
+		outline(box, WHITE, 0.94, 1)
+
+		local cap = newLabel(box, "Caption", t(attrName), 11, MUTED_COLOR, Enum.Font.GothamMedium)
+		cap.Position = UDim2.fromOffset(14, 6)
+		cap.Size = UDim2.new(1, -28, 0, 18)
+		table.insert(localizedLabels, { label = cap, key = attrName })
+
+		local chips: Frame = create("Frame", {
+			Name = "Chips",
+			Position = UDim2.fromOffset(12, 28),
+			Size = UDim2.new(1, -24, 0, 26),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+		}, box)
+
+		local entries: { { value: number, btn: TextButton, outline: UIStroke } } = {}
+		local n = #options
+		local gap = 6
+
+		local function refresh()
+			local current = gui:GetAttribute(attrName)
+			for _, entry in ipairs(entries) do
+				local selected = current == entry.value
+				entry.btn.BackgroundColor3 = if selected then ACCENT else Color3.fromRGB(34, 34, 42)
+				entry.btn.BackgroundTransparency = if selected then 0.8 else 0
+				entry.btn.TextColor3 = if selected then ACCENT else Color3.fromRGB(160, 160, 172)
+				entry.outline.Color = if selected then ACCENT else WHITE
+				entry.outline.Transparency = if selected then 0.55 else 0.94
+			end
+		end
+
+		for index, item in ipairs(options) do
+			local chip: TextButton = button(chips, tostring(item.value), item.label, 0, 0, 0, 0)
+			chip.Position = UDim2.new((index - 1) / n, (index - 1) * gap / n, 0, 0)
+			chip.Size = UDim2.new(1 / n, -gap * (n - 1) / n, 1, 0)
+			chip.TextSize = 11
+			chip.BackgroundTransparency = 0
+			corner(chip, 8)
+			local chipStroke = outline(chip, WHITE, 0.94, 1)
+			table.insert(entries, { value = item.value, btn = chip, outline = chipStroke })
+			trackConn(chip.Activated:Connect(function()
+				gui:SetAttribute(attrName, item.value)
+			end))
+		end
+
+		trackConn(gui:GetAttributeChangedSignal(attrName):Connect(refresh))
+		refresh()
+	end
+
+	-- ===== conteúdo =====
+	addSection("Main", "Sec_Main")
+	addToggle("Main", "AutoShot")
+	addToggle("Main", "InfiniteDribbles")
+	addToggle("Main", "AntiStun")
+	addToggle("Main", "SpeedBoost")
+	addSelector("Main", "SpeedAmount", {
+		{ label = "+4", value = 4 },
+		{ label = "+8", value = 8 },
+		{ label = "+12", value = 12 },
+		{ label = "+18", value = 18 },
+	})
+	addToggle("Main", "SuperDribbleDash")
+	addSelector("Main", "DribbleDashMult", {
+		{ label = "1.5x", value = 0.5 },
+		{ label = "2x", value = 1 },
+		{ label = "2.5x", value = 1.5 },
+		{ label = "3.5x", value = 2.5 },
+	})
+	addToggle("Main", "AutoDodge")
+	addToggle("Main", "SmartDodge")
+	addToggle("Main", "DribbleCooldown")
+	addSelector("Main", "DribbleCooldownSec", {
+		{ label = "0.15s", value = 0.15 },
+		{ label = "0.2s", value = 0.2 },
+		{ label = "0.25s", value = 0.25 },
+		{ label = "0.35s", value = 0.35 },
+	})
+
+	addSection("Defense", "Sec_Defense")
+	addToggle("Defense", "AutoBlock")
+	addToggle("Defense", "InterceptTpBall")
+	addToggle("Defense", "AutoTipOff")
+
+	addSection("Steal", "Sec_Steal")
+	addToggle("Steal", "StealLunge")
+	addToggle("Steal", "NoStealSlow")
+	addToggle("Steal", "StealCooldown")
+	addSelector("Steal", "StealCooldownSec", {
+		{ label = "0.5s", value = 0.5 },
+		{ label = "0.8s", value = 0.8 },
+		{ label = "1.2s", value = 1.2 },
+		{ label = "1.6s", value = 1.6 },
+	})
+
+	addSection("Misc", "Sec_Misc")
+	addToggle("Misc", "SkipPackAnim")
+	addToggle("Misc", "FreeSkipSpins")
+	addToggle("Misc", "NoCutscene")
+
+	-- ===== idioma e abas =====
+	local function applyLanguage()
+		local isPt = getLang() == "PT"
+		ptBtn.BackgroundColor3 = if isPt then ACCENT else CARD_COLOR
+		ptBtn.TextColor3 = if isPt then DARK_TEXT else MUTED_COLOR
+		enBtn.BackgroundColor3 = if not isPt then ACCENT else CARD_COLOR
+		enBtn.TextColor3 = if not isPt then DARK_TEXT else MUTED_COLOR
+		for _, entry in ipairs(localizedLabels) do
+			entry.label.Text = t(entry.key)
 		end
 	end
 
-	for index, item in ipairs(options) do
-		local x = startX + (index - 1) * (btnW + gap)
-		local textShown = if item.labelKey then t(item.labelKey) else (item.label or tostring(item.value))
-		local choice: TextButton = button(box, tostring(item.value), textShown, x, btnY, btnW, btnH)
-		choice.TextSize = 11
-		corner(choice, 6)
-		if item.labelKey then
-			table.insert(localizedLabels, { label = choice, key = item.labelKey })
+	local function selectTab(name: string)
+		if not pages[name] then
+			name = "Main"
 		end
-		local outline: UIStroke = stroke(choice, 0.9)
-		table.insert(entries, { value = item.value, btn = choice, outline = outline })
-		trackConn(choice.Activated:Connect(function()
-			gui:SetAttribute(attrName, item.value)
+		activeTab = name
+		for tabName, info in pairs(tabButtons) do
+			local active = tabName == name
+			info.btn.BackgroundTransparency = if active then 0.82 else 1
+			info.btn.TextColor3 = if active then ACCENT else MUTED_COLOR
+			info.outline.Transparency = if active then 0.6 else 1
+			pages[tabName].frame.Visible = active
+		end
+	end
+
+	for name, info in pairs(tabButtons) do
+		trackConn(info.btn.Activated:Connect(function()
+			selectTab(name)
 		end))
 	end
 
-	trackConn(gui:GetAttributeChangedSignal(attrName):Connect(refresh))
-	refresh()
-end
+	trackConn(ptBtn.Activated:Connect(function()
+		gui:SetAttribute("Language", "PT")
+	end))
+	trackConn(enBtn.Activated:Connect(function()
+		gui:SetAttribute("Language", "EN")
+	end))
+	trackConn(gui:GetAttributeChangedSignal("Language"):Connect(applyLanguage))
 
-addToggle("AutoShot", "Auto Shot (Green + Swish + Aim)", 18, content)
-addToggle("InfiniteDribbles", "Infinite Dribbles", 66, content)
-addToggle("AntiStun", "Anti-Stun", 114, content)
-addToggle("SpeedBoost", "Speed Boost (ExtraBoosts)", 162, content)
-addSelector("SpeedAmount", "Speed Boost", 212, content, {
-	{ label = "+4", value = 4 },
-	{ label = "+8", value = 8 },
-	{ label = "+12", value = 12 },
-	{ label = "+18", value = 18 },
-})
-addToggle("SuperDribbleDash", "Super Dribble Dash", 268, content)
-addSelector("DribbleDashMult", "Dash Mult", 316, content, {
-	{ label = "1.5x", value = 0.5 },
-	{ label = "2x", value = 1 },
-	{ label = "2.5x", value = 1.5 },
-	{ label = "3.5x", value = 2.5 },
-})
-addToggle("AutoDodge", "Auto Dodge", 374, content)
-addToggle("SmartDodge", "Smart Dodge", 422, content)
-addToggle("DribbleCooldown", "Reduced Dribble Cooldown", 470, content)
-addSelector("DribbleCooldownSec", "Dribble CD", 518, content, {
-	{ label = "0.15s", value = 0.15 },
-	{ label = "0.2s", value = 0.2 },
-	{ label = "0.25s", value = 0.25 },
-	{ label = "0.35s", value = 0.35 },
-})
+	-- ===== bolinha preta com X =====
+	local bubble: TextButton = button(gui, "Bubble", "", 0, 0, BUBBLE, BUBBLE)
+	bubble.BackgroundColor3 = Color3.new(0, 0, 0)
+	bubble.BackgroundTransparency = 0
+	bubble.Active = true
+	corner(bubble, 28)
+	local bubbleStroke = outline(bubble, ACCENT, 0.55, 1.5)
 
-addToggle("AutoBlock", "Auto Block (Legit)", 18, defenseContent)
-addToggle("InterceptTpBall", "TP Intercept (On Ball)", 66, defenseContent)
-addToggle("AutoTipOff", "Auto Tip-Off", 114, defenseContent)
+	local ring: Frame = create("Frame", {
+		Name = "Ring",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(BUBBLE - 12, BUBBLE - 12),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Active = false,
+	}, bubble)
+	corner(ring, BUBBLE)
+	outline(ring, WHITE, 0.9, 1)
 
-addToggle("StealLunge", "Steal Lunge 1.5x", 18, stealContent)
-addToggle("NoStealSlow", "No Steal Slow", 66, stealContent)
-addToggle("StealCooldown", "Reduced Steal Cooldown", 114, stealContent)
-addSelector("StealCooldownSec", "Steal CD", 164, stealContent, {
-	{ label = "0.5s", value = 0.5 },
-	{ label = "0.8s", value = 0.8 },
-	{ label = "1.2s", value = 1.2 },
-	{ label = "1.6s", value = 1.6 },
-})
-
-addToggle("SkipPackAnim", "Skip Pack Animation", 18, miscContent)
-addToggle("FreeSkipSpins", "Free Skip Spins (Style / Zone / Crates)", 66, miscContent)
-addToggle("NoCutscene", "No Cutscene", 114, miscContent)
-
-local minimized = false
-local activeTab = "Main"
-
-local function applyLanguage()
-	local isPt = getLang() == "PT"
-	ptBtn.BackgroundColor3 = if isPt then Color3.fromRGB(138, 180, 166) else Color3.fromRGB(235, 242, 255)
-	ptBtn.BackgroundTransparency = if isPt then 0.78 else 1
-	ptBtn.TextColor3 = if isPt then Color3.fromRGB(237, 248, 242) else Color3.fromRGB(152, 164, 182)
-	enBtn.BackgroundColor3 = if not isPt then Color3.fromRGB(138, 180, 166) else Color3.fromRGB(235, 242, 255)
-	enBtn.BackgroundTransparency = if not isPt then 0.78 else 1
-	enBtn.TextColor3 = if not isPt then Color3.fromRGB(237, 248, 242) else Color3.fromRGB(152, 164, 182)
-
-	mainLabel.Text = t("Tab_Main")
-	defenseLabel.Text = t("Tab_Defense")
-	stealLabel.Text = t("Tab_Steal")
-	miscLabel.Text = t("Tab_Misc")
-	heading.Text = t("Tab_" .. activeTab)
-
-	mainSection.Text = t("Sec_Main")
-	defenseSection.Text = t("Sec_Defense")
-	stealSection.Text = t("Sec_Steal")
-	miscSection.Text = t("Sec_Misc")
-
-	for _, entry in ipairs(localizedLabels) do
-		entry.label.Text = t(entry.key)
-	end
-end
-
-trackConn(ptBtn.Activated:Connect(function()
-	gui:SetAttribute("Language", "PT")
-end))
-
-trackConn(enBtn.Activated:Connect(function()
-	gui:SetAttribute("Language", "EN")
-end))
-
-trackConn(gui:GetAttributeChangedSignal("Language"):Connect(applyLanguage))
-
-local function applyTabVisuals()
-	local isMain = activeTab == "Main"
-	local isDefense = activeTab == "Defense"
-	local isSteal = activeTab == "Steal"
-	local isMisc = activeTab == "Misc"
-	local activeText = Color3.fromRGB(231, 234, 240)
-	local inactiveText = Color3.fromRGB(161, 170, 184)
-	local activeIcon = Color3.fromRGB(203, 221, 235)
-	heading.Text = t("Tab_" .. activeTab)
-
-	main.BackgroundTransparency = if isMain then 0.88 else 1
-	mainStroke.Transparency = if isMain then 0.92 else 1
-	indicator.Visible = isMain
-	mainLabel.TextColor3 = if isMain then activeText else inactiveText
-	boltUpper.BackgroundColor3 = if isMain then activeIcon else inactiveText
-	boltLower.BackgroundColor3 = if isMain then activeIcon else inactiveText
-
-	defenseTab.BackgroundTransparency = if isDefense then 0.88 else 1
-	defenseStroke.Transparency = if isDefense then 0.92 else 1
-	defenseIndicator.Visible = isDefense
-	defenseLabel.TextColor3 = if isDefense then activeText else inactiveText
-	for _, part in ipairs(defenseIconParts) do
-		part.BackgroundColor3 = if isDefense then activeIcon else inactiveText
+	for _, rot in ipairs({ 45, -45 }) do
+		local bar: Frame = create("Frame", {
+			Name = "X",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(24, 3),
+			Rotation = rot,
+			BackgroundColor3 = WHITE,
+			BorderSizePixel = 0,
+			Active = false,
+		}, bubble)
+		corner(bar, 2)
+		gradient(bar, WHITE, ACCENT_2).Rotation = 0
 	end
 
-	stealTab.BackgroundTransparency = if isSteal then 0.88 else 1
-	stealStroke.Transparency = if isSteal then 0.92 else 1
-	stealIndicator.Visible = isSteal
-	stealLabel.TextColor3 = if isSteal then activeText else inactiveText
-	for _, part in ipairs(stealIconParts) do
-		part.BackgroundColor3 = if isSteal then activeIcon else inactiveText
+	local vp0 = viewport()
+	bubble.Position = UDim2.fromOffset(16, math.floor(vp0.Y * 0.35))
+
+	-- ===== abrir / fechar =====
+	local function setOpen(value: boolean)
+		isOpen = value
+		if value then
+			if not panelPlaced then
+				panelPlaced = true
+				local vp = viewport()
+				panel.Position = UDim2.fromOffset(math.floor(vp.X / 2), math.floor(vp.Y / 2))
+			end
+			panelScale.Scale = fitScale * 0.9
+			panel.Visible = true
+			tween(panelScale, 0.18, { Scale = fitScale })
+		else
+			panel.Visible = false
+		end
+		bubbleStroke.Transparency = if value then 0.05 else 0.55
 	end
 
-	miscTab.BackgroundTransparency = if isMisc then 0.88 else 1
-	miscStroke.Transparency = if isMisc then 0.92 else 1
-	miscIndicator.Visible = isMisc
-	miscLabel.TextColor3 = if isMisc then activeText else inactiveText
-	for _, part in ipairs(miscIconParts) do
-		part.BackgroundColor3 = if isMisc then activeIcon else inactiveText
+	-- ===== arrastar (sem pulo: parte sempre da posição inicial) =====
+	local function makeDraggable(
+		handle: GuiObject,
+		target: GuiObject,
+		getSize: () -> (number, number),
+		ax: number,
+		ay: number,
+		onTap: (() -> ())?,
+		excludes: { GuiObject }?
+	)
+		local active: InputObject? = nil
+		trackConn(handle.InputBegan:Connect(function(input: InputObject)
+			if active then
+				return
+			end
+			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+			if excludes then
+				for _, obj in ipairs(excludes) do
+					local p, s = obj.AbsolutePosition, obj.AbsoluteSize
+					if input.Position.X >= p.X and input.Position.X <= p.X + s.X and input.Position.Y >= p.Y and input.Position.Y <= p.Y + s.Y then
+						return
+					end
+				end
+			end
+			active = input
+			local origin = input.Position
+			local startX, startY = target.Position.X.Offset, target.Position.Y.Offset
+			local moved = false
+			local changed: RBXScriptConnection? = nil
+			local ended: RBXScriptConnection? = nil
+			local function stop()
+				if changed then
+					changed:Disconnect()
+					changed = nil
+				end
+				if ended then
+					ended:Disconnect()
+					ended = nil
+				end
+				active = nil
+			end
+			changed = UserInputService.InputChanged:Connect(function(i: InputObject)
+				if cleaned then
+					stop()
+					return
+				end
+				local isTouch = input.UserInputType == Enum.UserInputType.Touch and i == input
+				local isMouse = input.UserInputType == Enum.UserInputType.MouseButton1
+					and i.UserInputType == Enum.UserInputType.MouseMovement
+				if not (isTouch or isMouse) then
+					return
+				end
+				local d = i.Position - origin
+				if d.Magnitude > 6 then
+					moved = true
+				end
+				if moved then
+					local w, h = getSize()
+					local x, y = clampXY(startX + d.X, startY + d.Y, w, h, ax, ay)
+					target.Position = UDim2.fromOffset(x, y)
+				end
+			end)
+			ended = UserInputService.InputEnded:Connect(function(i: InputObject)
+				if i == input or (input.UserInputType == Enum.UserInputType.MouseButton1 and i.UserInputType == Enum.UserInputType.MouseButton1) then
+					local wasTap = not moved
+					stop()
+					if wasTap and onTap then
+						onTap()
+					end
+				end
+			end)
+		end))
 	end
 
-	content.Visible = (not minimized) and isMain
-	defenseContent.Visible = (not minimized) and isDefense
-	stealContent.Visible = (not minimized) and isSteal
-	miscContent.Visible = (not minimized) and isMisc
-end
+	makeDraggable(bubble, bubble, function()
+		return BUBBLE, BUBBLE
+	end, 0, 0, function()
+		setOpen(not isOpen)
+	end, nil)
 
-local function selectTab(tabName: string)
-	if tabName == "Defense" or tabName == "Steal" or tabName == "Misc" then
-		activeTab = tabName
-	else
-		activeTab = "Main"
-	end
-	applyTabVisuals()
-applyLanguage()
-end
+	makeDraggable(header, panel, function()
+		return PANEL_W * fitScale, PANEL_H * fitScale
+	end, 0.5, 0.5, nil, { controls })
 
-local function getViewportSize(): Vector2
-	if gui.Parent and gui.AbsoluteSize.X > 0 and gui.AbsoluteSize.Y > 0 then
-		return gui.AbsoluteSize
-	end
-	local camera = Workspace.CurrentCamera
-	if camera and camera.ViewportSize.X > 0 and camera.ViewportSize.Y > 0 then
-		return camera.ViewportSize
-	end
-	return Vector2.new(1280, 720)
-end
+	trackConn(hideBtn.Activated:Connect(function()
+		setOpen(false)
+	end))
 
-local function getPanelBaseSize(isMin: boolean?): (number, number)
-	local minState = if isMin ~= nil then isMin else minimized
-	if minState then
-		return 350, 54
+	-- ===== ajuste de tela =====
+	local function fitScreen()
+		local vp = viewport()
+		fitScale = math.max(0.4, math.min(1, (vp.X - 20) / PANEL_W, (vp.Y - 20) / PANEL_H))
+		if isOpen then
+			panelScale.Scale = fitScale
+		end
+		local pp = panel.Position
+		local x, y = clampXY(pp.X.Offset, pp.Y.Offset, PANEL_W * fitScale, PANEL_H * fitScale, 0.5, 0.5)
+		panel.Position = UDim2.fromOffset(x, y)
+		local bp = bubble.Position
+		x, y = clampXY(bp.X.Offset, bp.Y.Offset, BUBBLE, BUBBLE, 0, 0)
+		bubble.Position = UDim2.fromOffset(x, y)
 	end
-	return 640, 427
-end
 
-local function clampPosition(pos: UDim2, heightOverride: number?, widthOverride: number?): UDim2
-	local viewport = getViewportSize()
-	local s = scale.Scale
-	local baseW, baseH = getPanelBaseSize()
-	local w = (widthOverride or baseW) * s
-	local h = (heightOverride or baseH) * s
-	local x = pos.X.Scale * viewport.X + pos.X.Offset
-	local y = pos.Y.Scale * viewport.Y + pos.Y.Offset
-	local minX = math.min(w * 0.5, viewport.X * 0.5)
-	local maxX = math.max(minX, viewport.X - w * 0.5)
-	local minY = math.min(h * 0.5, viewport.Y * 0.5)
-	local maxY = math.max(minY, viewport.Y - h * 0.5)
-	return UDim2.fromOffset(math.round(math.clamp(x, minX, maxX)), math.round(math.clamp(y, minY, maxY)))
-end
+	bindCamera = function()
+		if cameraConnection then
+			disconnectConn(cameraConnection)
+			cameraConnection = nil
+		end
+		local camera = Workspace.CurrentCamera
+		if camera then
+			cameraConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitScreen)
+		end
+		fitScreen()
+	end
 
-local function fitScreen()
-	local viewport = getViewportSize()
-	if viewport.X <= 0 or viewport.Y <= 0 then
-		return
-	end
-	local xScale = math.max(0.1, (viewport.X - 24) / 640)
-	local yScale = math.max(0.1, (viewport.Y - 32) / 427)
-	scale.Scale = math.min(1, xScale, yScale)
-	if minimized then
-		panel.Position = clampPosition(
-			if typeof(env.CpioaMinimizedPosition) == "UDim2"
-				then env.CpioaMinimizedPosition
-				else UDim2.fromScale(0.5, 0.5),
-			54,
-			350
-		)
-	else
-		panel.Position = clampPosition(panel.Position, 427, 640)
-	end
-end
-
-local function bindCamera()
-	if cameraConnection then
-		disconnectConn(cameraConnection)
-		cameraConnection = nil
-	end
-	local camera = Workspace.CurrentCamera
-	if camera then
-		cameraConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitScreen)
-	end
-	fitScreen()
-end
-
-local function setMinimized(value: boolean)
-	if minimized == value then
-		return
-	end
-	minimized = value
-	if value then
-		main.Visible = false
-		defenseTab.Visible = false
-		stealTab.Visible = false
-		miscTab.Visible = false
-		headerLine.Visible = false
-		minimize.Text = "+"
-		sidebarDivider.Position = UDim2.fromOffset(96, 0)
-		brand.Position = UDim2.fromOffset(0, 17)
-		brand.Size = UDim2.fromOffset(96, 21)
-		brand.TextXAlignment = Enum.TextXAlignment.Center
-		header.Position = UDim2.fromOffset(97, 0)
-		header.Size = UDim2.fromOffset(253, 54)
-		heading.Position = UDim2.fromOffset(12, 0)
-		heading.Size = UDim2.fromOffset(94, 54)
-		langBox.Position = UDim2.fromOffset(110, 13)
-		minimize.Position = UDim2.fromOffset(186, 13)
-		close.Position = UDim2.fromOffset(218, 13)
-		panel.Size = UDim2.fromOffset(350, 54)
-		panel.Position = clampPosition(
-			if typeof(env.CpioaMinimizedPosition) == "UDim2"
-				then env.CpioaMinimizedPosition
-				else panel.Position,
-			54,
-			350
-		)
-	else
-		main.Visible = true
-		defenseTab.Visible = true
-		stealTab.Visible = true
-		miscTab.Visible = true
-		headerLine.Visible = true
-		minimize.Text = "-"
-		sidebarDivider.Position = UDim2.fromOffset(178, 0)
-		brand.Position = UDim2.fromOffset(19, 19)
-		brand.Size = UDim2.fromOffset(150, 21)
-		brand.TextXAlignment = Enum.TextXAlignment.Left
-		header.Position = UDim2.fromOffset(179, 0)
-		header.Size = UDim2.fromOffset(461, 56)
-		heading.Position = UDim2.fromOffset(21, 0)
-		heading.Size = UDim2.fromOffset(250, 56)
-		langBox.Position = UDim2.fromOffset(297, 14)
-		minimize.Position = UDim2.fromOffset(375, 14)
-		close.Position = UDim2.fromOffset(409, 14)
-		panel.Size = UDim2.fromOffset(640, 427)
-		panel.Position = clampPosition(UDim2.fromScale(0.5, 0.5), 427, 640)
-	end
-	applyTabVisuals()
+	selectTab("Main")
 	applyLanguage()
 end
 
-local function isInside(obj: GuiObject, pos: Vector3): boolean
-	local p = obj.AbsolutePosition
-	local s = obj.AbsoluteSize
-	return pos.X >= p.X and pos.X <= p.X + s.X and pos.Y >= p.Y and pos.Y <= p.Y + s.Y
-end
-
-local dragging = false
-local dragInput: InputObject? = nil
-local dragStart: Vector3? = nil
-local startPos: UDim2 = panel.Position
-
-local function beginDrag(input: InputObject)
-	if dragging then
-		return
-	end
-	if
-		input.UserInputType ~= Enum.UserInputType.MouseButton1
-		and input.UserInputType ~= Enum.UserInputType.Touch
-	then
-		return
-	end
-	if isInside(minimize, input.Position) or isInside(close, input.Position) or isInside(langBox, input.Position) then
-		return
-	end
-	if not minimized then
-		local relY = (input.Position.Y - panel.AbsolutePosition.Y) / math.max(scale.Scale, 0.1)
-		if relY < 0 or relY > 56 then
-			return
-		end
-	end
-	dragging = true
-	dragInput = input
-	dragStart = input.Position
-	startPos = panel.Position
-end
-
-trackConn(panel.InputBegan:Connect(beginDrag))
-trackConn(header.InputBegan:Connect(beginDrag))
-
-trackConn(UserInputService.InputChanged:Connect(function(input: InputObject)
-	if not dragging or not dragStart then
-		return
-	end
-	local isMouseMove = input.UserInputType == Enum.UserInputType.MouseMovement
-		and dragInput ~= nil
-		and dragInput.UserInputType == Enum.UserInputType.MouseButton1
-	local isTouchMove = input.UserInputType == Enum.UserInputType.Touch and input == dragInput
-	if isMouseMove or isTouchMove then
-		local delta = input.Position - dragStart
-		local rawPos = UDim2.new(
-			startPos.X.Scale,
-			startPos.X.Offset + delta.X,
-			startPos.Y.Scale,
-			startPos.Y.Offset + delta.Y
-		)
-		local clamped = clampPosition(rawPos)
-		panel.Position = clamped
-		if minimized then
-			env.CpioaMinimizedPosition = clamped
-		end
-	end
-end))
-
-trackConn(UserInputService.InputEnded:Connect(function(input: InputObject)
-	if not dragging then
-		return
-	end
-	if
-		(input.UserInputType == Enum.UserInputType.MouseButton1 and dragInput ~= nil and dragInput.UserInputType == Enum.UserInputType.MouseButton1)
-		or input == dragInput
-	then
-		dragging = false
-		dragInput = nil
-		dragStart = nil
-	end
-end))
-
-trackConn(minimize.Activated:Connect(function()
-	setMinimized(not minimized)
-end))
-
-trackConn(main.Activated:Connect(function()
-	selectTab("Main")
-	if minimized then
-		setMinimized(false)
-	end
-end))
-
-trackConn(defenseTab.Activated:Connect(function()
-	selectTab("Defense")
-	if minimized then
-		setMinimized(false)
-	end
-end))
-
-trackConn(stealTab.Activated:Connect(function()
-	selectTab("Steal")
-	if minimized then
-		setMinimized(false)
-	end
-end))
-
-trackConn(miscTab.Activated:Connect(function()
-	selectTab("Misc")
-	if minimized then
-		setMinimized(false)
-	end
-end))
-
-applyTabVisuals()
-applyLanguage()
 
 local originalInfiniteDribbles = localPlayer:GetAttribute("InfiniteDribbles")
 local knitRef: any = nil
