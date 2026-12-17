@@ -12,6 +12,12 @@ local Lighting, Workspace = svc("Lighting"), svc("Workspace")
 local LP = Players.LocalPlayer
 while not LP do task.wait() LP = Players.LocalPlayer end
 
+-- avisos na tela: mostram até onde o script chegou
+local function note(text)
+	pcall(function() svc("StarterGui"):SetCore("SendNotification", { Title = "Wave X", Text = text, Duration = 8 }) end)
+end
+note("Carregando...")
+
 -- recarregar: descarrega a instância anterior
 local genv = (getgenv and getgenv()) or _G
 if genv.WaveXUnload then pcall(genv.WaveXUnload) end
@@ -43,7 +49,7 @@ local HAS_FILE = type(writefile) == "function" and type(readfile) == "function" 
 local D = {
 	speed = false, speedVal = 50, jump = false, jumpVal = 100, infJump = false,
 	fly = false, flyVal = 60, noclip = false,
-	espOutline = false, espName = false, espBar = false, espItem = false, espTracer = false, espNoTeam = false,
+	espOutline = false, espName = false, espBar = false, espItem = false, espTracer = false, espNoTeam = false, espSkel = false, fpsBoost = false,
 	radar = false, radarRange = 150, cross = false, crossSize = 10, fullbright = false,
 	fov = false, fovVal = 90, zoom = false, zoomVal = 400, aimMsg = true,
 	aim = false, aimBtn = false, aimBtnLock = false, aimBtnX = -90, aimBtnY = 0, aimKey = "", holdKey = "", circle = true, circleR = 150, strength = 95, pause = 400,
@@ -109,7 +115,7 @@ local L = {
 	["Velocidade"] = "Speed", ["Valor da velocidade"] = "Speed value", ["Pulo alto"] = "High jump",
 	["Força do pulo"] = "Jump power", ["Pulo infinito"] = "Infinite jump", ["Voar"] = "Fly",
 	["Velocidade do voo"] = "Fly speed", ["ESP contorno"] = "ESP outline", ["ESP nome e vida"] = "ESP name and health",
-	["ESP barra de vida"] = "ESP health bar", ["ESP item na mão"] = "ESP held item",
+	["ESP barra de vida"] = "ESP health bar", ["ESP item na mão"] = "ESP held item", ["ESP esqueleto"] = "Skeleton ESP",
 	["ESP sem meu time"] = "ESP hide my team", ["Radar 2D"] = "2D radar", ["Alcance do radar"] = "Radar range",
 	["Tamanho da crosshair"] = "Crosshair size", ["FOV da câmera"] = "Camera FOV", ["Valor do FOV"] = "FOV value",
 	["Zoom máximo da câmera"] = "Max camera zoom", ["Valor do zoom"] = "Zoom value",
@@ -680,6 +686,7 @@ addToggle("Visual", "espName", "ESP nome e vida")
 addToggle("Visual", "espBar", "ESP barra de vida")
 addToggle("Visual", "espItem", "ESP item na mão")
 addToggle("Visual", "espTracer", "ESP tracers")
+addToggle("Visual", "espSkel", "ESP esqueleto")
 addToggle("Visual", "espNoTeam", "ESP sem meu time")
 addToggle("Visual", "radar", "Radar 2D")
 addSlider("Visual", "radarRange", "Alcance do radar", 50, 500)
@@ -705,7 +712,13 @@ addToggle("Mira", "lockTarget", "Travar no alvo")
 addToggle("Mira", "hardLock", "Grudar forte (nunca solta)")
 addToggle("Mira", "wall", "Não mirar atrás da parede")
 addToggle("Mira", "noTeam", "Não mirar no meu time")
-addIgnoreList("Mira", "Não mirar em...")
+do
+	local ok, err = pcall(addIgnoreList, "Mira", "Não mirar em...")
+	if not ok then
+		warn("[WaveX] lista: " .. tostring(err))
+		note("Erro na lista: " .. tostring(err))
+	end
+end
 addButton("Mira", function() return cfg.target == "Head" and "Alvo: Cabeça" or "Alvo: Tronco" end, function(w)
 	cfg.target = (cfg.target == "Head") and "Torso" or "Head"
 	w.refresh()
@@ -716,6 +729,7 @@ addToggle("Info", "fpsShow", "Contador de FPS (gráfico)")
 addToggle("Info", "pingShow", "Contador de Ping")
 -- Extras
 addToggle("Extras", "antiAfk", "Anti-AFK")
+addToggle("Extras", "fpsBoost", "FPS Boost")
 addButton("Extras", function() return "Reentrar no servidor" end, function()
 	pcall(function()
 		local TS = svc("TeleportService")
@@ -1097,6 +1111,7 @@ local function modView()
 	if cfg.fullbright then
 		if not sv.lt then
 			sv.lt = { Brightness = Lighting.Brightness, ClockTime = Lighting.ClockTime, FogEnd = Lighting.FogEnd, GlobalShadows = Lighting.GlobalShadows, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
+			if sv.shadows ~= nil then sv.lt.GlobalShadows = sv.shadows end
 		end
 		local g = Color3.fromRGB(178, 178, 178)
 		if Lighting.Brightness ~= 2 then Lighting.Brightness = 2 end
@@ -1108,6 +1123,7 @@ local function modView()
 	elseif sv.lt then
 		for k, v in pairs(sv.lt) do pcall(function() Lighting[k] = v end) end
 		sv.lt = nil
+		if sv.shadows ~= nil then Lighting.GlobalShadows = false end
 	end
 end
 
@@ -1116,7 +1132,14 @@ end
 ------------------------------------------------------------
 local MAXHL = 30 -- o Roblox só desenha ~31 Highlights ao mesmo tempo
 
+local function killSkel(d)
+	if d.sk then
+		for _, l in ipairs(d.sk) do kill(l) end
+		d.sk = nil
+	end
+end
 local function killD(d)
+	killSkel(d)
 	kill(d.hl) kill(d.bb)
 	d.hl, d.bb, d.n, d.bgf, d.fl, d.it = nil, nil, nil, nil, nil, nil
 end
@@ -1182,6 +1205,8 @@ local function espUpdate(p)
 			d.tr = new("Frame", { AnchorPoint = Vector2.new(.5, .5), BorderSizePixel = 0, Visible = false }, tracerFrame)
 		end
 	elseif d.tr then kill(d.tr) d.tr = nil end
+	-- esqueleto (as linhas são criadas e posicionadas em updSkel)
+	if not (show and cfg.espSkel) then killSkel(d) end
 end
 local function refreshESP()
 	checkFolder()
@@ -1226,13 +1251,81 @@ local function updTracers()
 		end
 	end
 end
+-- ossos: { parteA, deslocamentoA, parteB, deslocamentoB }, em frações do tamanho da parte
+local V0 = Vector3.zero
+local function bone(a, b, oa, ob) return { a, oa or V0, b, ob or V0 } end
+local R15 = {
+	bone("Head", "UpperTorso", nil, Vector3.new(0, .5, 0)),
+	bone("UpperTorso", "LowerTorso", Vector3.new(0, .5, 0)),
+	bone("UpperTorso", "LeftUpperArm", Vector3.new(0, .35, 0), Vector3.new(0, .35, 0)),
+	bone("LeftUpperArm", "LeftLowerArm", Vector3.new(0, .35, 0)),
+	bone("LeftLowerArm", "LeftHand"),
+	bone("UpperTorso", "RightUpperArm", Vector3.new(0, .35, 0), Vector3.new(0, .35, 0)),
+	bone("RightUpperArm", "RightLowerArm", Vector3.new(0, .35, 0)),
+	bone("RightLowerArm", "RightHand"),
+	bone("LowerTorso", "LeftUpperLeg", nil, Vector3.new(0, .35, 0)),
+	bone("LeftUpperLeg", "LeftLowerLeg", Vector3.new(0, .35, 0)),
+	bone("LeftLowerLeg", "LeftFoot"),
+	bone("LowerTorso", "RightUpperLeg", nil, Vector3.new(0, .35, 0)),
+	bone("RightUpperLeg", "RightLowerLeg", Vector3.new(0, .35, 0)),
+	bone("RightLowerLeg", "RightFoot"),
+}
+local R6 = {
+	bone("Head", "Torso", nil, Vector3.new(0, .35, 0)),
+	bone("Torso", "Torso", Vector3.new(0, .35, 0), Vector3.new(0, -.5, 0)),
+	bone("Torso", "Left Arm", Vector3.new(0, .35, 0), Vector3.new(0, .35, 0)),
+	bone("Left Arm", "Left Arm", Vector3.new(0, .35, 0), Vector3.new(0, -.5, 0)),
+	bone("Torso", "Right Arm", Vector3.new(0, .35, 0), Vector3.new(0, .35, 0)),
+	bone("Right Arm", "Right Arm", Vector3.new(0, .35, 0), Vector3.new(0, -.5, 0)),
+	bone("Torso", "Left Leg", Vector3.new(0, -.5, 0), Vector3.new(0, .5, 0)),
+	bone("Left Leg", "Left Leg", Vector3.new(0, .5, 0), Vector3.new(0, -.5, 0)),
+	bone("Torso", "Right Leg", Vector3.new(0, -.5, 0), Vector3.new(0, .5, 0)),
+	bone("Right Leg", "Right Leg", Vector3.new(0, .5, 0), Vector3.new(0, -.5, 0)),
+}
+local function updSkel()
+	local cam = Workspace.CurrentCamera
+	if not cam or not cfg.espSkel then return end
+	for _, d in pairs(esp) do
+		local char = d.char
+		if d.show and char and char.Parent then
+			if not d.sk then d.sk = {} end
+			local rig = char:FindFirstChild("UpperTorso") and R15 or R6
+			local col = espCol(d.team)
+			for i, b in ipairs(rig) do
+				local l = d.sk[i]
+				if not l or not l.Parent then
+					l = new("Frame", { AnchorPoint = Vector2.new(.5, .5), BorderSizePixel = 0, Visible = false }, tracerFrame)
+					d.sk[i] = l
+				end
+				local a, c = char:FindFirstChild(b[1]), char:FindFirstChild(b[3])
+				local ok = false
+				if a and c then
+					local pa = cam:WorldToViewportPoint(a.CFrame:PointToWorldSpace(a.Size * b[2]))
+					local pc = cam:WorldToViewportPoint(c.CFrame:PointToWorldSpace(c.Size * b[4]))
+					if pa.Z > 0 and pc.Z > 0 then
+						local dx, dy = pc.X - pa.X, pc.Y - pa.Y
+						l.Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), 1.5)
+						l.Position = UDim2.fromOffset((pa.X + pc.X) / 2, (pa.Y + pc.Y) / 2)
+						l.Rotation = math.deg(math.atan2(dy, dx))
+						l.BackgroundColor3 = col
+						ok = true
+					end
+				end
+				l.Visible = ok
+			end
+		else
+			killSkel(d)
+		end
+	end
+end
+
 -- ao trocar a cor da GUI, o ESP atualiza na hora
 hooks.accent = function(h)
 	setAccent(h)
 	pcall(refreshESP)
 end
 -- ligar/desligar qualquer ESP atualiza na hora
-for _, k in ipairs({ "espOutline", "espName", "espBar", "espItem", "espTracer", "espNoTeam" }) do
+for _, k in ipairs({ "espOutline", "espName", "espBar", "espItem", "espTracer", "espNoTeam", "espSkel" }) do
 	hooks[k] = function() pcall(refreshESP) end
 end
 
@@ -1432,6 +1525,104 @@ pcall(function()
 end)
 
 ------------------------------------------------------------
+-- EXTRAS: FPS Boost (guarda o original e restaura ao desligar)
+------------------------------------------------------------
+do
+	local saved, addConns, token = {}, {}, 0
+
+	local function set(o, prop, val)
+		pcall(function()
+			local old = o[prop]
+			if old == val then return end
+			o[prop] = val
+			local t = saved[o]
+			if not t then t = {} saved[o] = t end
+			if t[prop] == nil then t[prop] = old end
+		end)
+	end
+
+	-- não mexe nos personagens (rosto e efeitos continuam normais)
+	local function inCharacter(o)
+		local m = o:FindFirstAncestorOfClass("Model")
+		while m do
+			if m:FindFirstChildOfClass("Humanoid") then return true end
+			m = m:FindFirstAncestorOfClass("Model")
+		end
+		return false
+	end
+
+	local function optimize(o)
+		if o:IsA("PostEffect") then set(o, "Enabled", false) return end
+		if o:IsA("Atmosphere") then set(o, "Density", 0) return end
+		if o:IsA("Terrain") or inCharacter(o) then return end
+		if o:IsA("BasePart") then
+			set(o, "Material", Enum.Material.SmoothPlastic)
+			set(o, "Reflectance", 0)
+			set(o, "CastShadow", false)
+		elseif o:IsA("Decal") then
+			set(o, "Transparency", 1)
+		elseif o:IsA("ParticleEmitter") or o:IsA("Trail") or o:IsA("Beam") or o:IsA("Smoke") or o:IsA("Fire") or o:IsA("Sparkles") then
+			set(o, "Enabled", false)
+		end
+	end
+
+	local function restore()
+		for o, t in pairs(saved) do
+			for prop, old in pairs(t) do pcall(function() o[prop] = old end) end
+		end
+		saved = {}
+		if sv.shadows ~= nil then
+			if sv.lt then sv.lt.GlobalShadows = sv.shadows -- fullbright devolve depois
+			else Lighting.GlobalShadows = sv.shadows end
+			sv.shadows = nil
+		end
+		if sv.quality ~= nil then
+			pcall(function() settings().Rendering.QualityLevel = sv.quality end)
+			sv.quality = nil
+		end
+	end
+
+	hooks.fpsBoost = function(on)
+		token = token + 1
+		for _, c in ipairs(addConns) do c:Disconnect() end
+		addConns = {}
+		if not on then restore() return end
+
+		local mine = token
+		if sv.shadows == nil then
+			if sv.lt then sv.shadows = sv.lt.GlobalShadows else sv.shadows = Lighting.GlobalShadows end
+		end
+		Lighting.GlobalShadows = false
+		pcall(function()
+			sv.quality = settings().Rendering.QualityLevel
+			settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+		end)
+		local terrain = Workspace:FindFirstChildOfClass("Terrain")
+		if terrain then
+			set(terrain, "WaterWaveSize", 0)
+			set(terrain, "WaterWaveSpeed", 0)
+			set(terrain, "WaterReflectance", 0)
+		end
+		for _, root in ipairs({ Workspace, Lighting }) do
+			addConns[#addConns + 1] = root.DescendantAdded:Connect(function(o)
+				task.defer(function() if mine == token and o.Parent then pcall(optimize, o) end end)
+			end)
+		end
+		-- varre em lotes para não congelar o celular
+		task.spawn(function()
+			for _, root in ipairs({ Lighting, Workspace }) do
+				for i, o in ipairs(root:GetDescendants()) do
+					if mine ~= token or not alive then return end
+					pcall(optimize, o)
+					if i % 500 == 0 then task.wait() end
+				end
+			end
+		end)
+	end
+	if cfg.fpsBoost then hooks.fpsBoost(true) end
+end
+
+------------------------------------------------------------
 -- LOOPS E LIMPEZA POR JOGADOR
 ------------------------------------------------------------
 local espAcc = 0
@@ -1448,6 +1639,7 @@ RunService:BindToRenderStep("WaveXAim", Enum.RenderPriority.Last.Value, function
 RunService:BindToRenderStep("WaveXVisual", Enum.RenderPriority.Last.Value + 1, function()
 	pcall(modView)
 	pcall(updTracers)
+	pcall(updSkel)
 	pcall(updRadar)
 	pcall(updCross)
 end)
@@ -1469,9 +1661,10 @@ end))
 ------------------------------------------------------------
 unload = function()
 	if not alive then return end
-	for _, k in ipairs({ "speed", "jump", "infJump", "fly", "noclip", "espOutline", "espName", "espBar", "espItem", "espTracer", "radar", "cross", "fullbright", "fov", "zoom", "aim" }) do
+	for _, k in ipairs({ "speed", "jump", "infJump", "fly", "noclip", "espOutline", "espName", "espBar", "espItem", "espTracer", "radar", "cross", "fullbright", "fov", "zoom", "aim", "espSkel", "fpsBoost" }) do
 		cfg[k] = false
 	end
+	pcall(hooks.fpsBoost, false)
 	pcall(modWalk) pcall(modFly) pcall(modNoclip) pcall(modView)
 	alive = false
 	pcall(function() RunService:UnbindFromRenderStep("WaveXAim") end)
@@ -1490,3 +1683,4 @@ unload = function()
 	if genv.WaveXUnload == unload then genv.WaveXUnload = nil end
 end
 genv.WaveXUnload = unload
+note("Carregado")
