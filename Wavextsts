@@ -509,8 +509,9 @@ do
 
 	local function clampXY(x: number, y: number, w: number, h: number, ax: number, ay: number): (number, number)
 		local vp = viewport()
-		local minX, minY = w * ax, h * ay
-		local maxX, maxY = math.max(minX, vp.X - w * (1 - ax)), math.max(minY, vp.Y - h * (1 - ay))
+		local margin = 8
+		local minX, minY = w * ax + margin, h * ay + margin
+		local maxX, maxY = math.max(minX, vp.X - w * (1 - ax) - margin), math.max(minY, vp.Y - h * (1 - ay) - margin)
 		return math.floor(math.clamp(x, minX, maxX) + 0.5), math.floor(math.clamp(y, minY, maxY) + 0.5)
 	end
 
@@ -573,7 +574,11 @@ do
 		Visible = false,
 	}, gui)
 	corner(panel, 16)
-	local panelStroke = outline(panel, theme.accent, 0.6, 1)
+	local panelStroke = outline(panel, theme.accent, 0.5, 1)
+	create("UIGradient", {
+		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(205, 205, 215)),
+		Rotation = 120,
+	}, panel)
 	local panelScale: UIScale = create("UIScale", { Name = "Scale", Scale = 1 }, panel)
 	onTheme(function()
 		panel.BackgroundColor3 = theme.bg
@@ -599,46 +604,25 @@ do
 		Active = true,
 	}, panel)
 	corner(brandCard, 12)
-	local brandStroke = outline(brandCard, theme.accent, 0.55, 1)
-
-	local logoBox: Frame = create("Frame", {
-		Name = "Logo",
-		Position = UDim2.fromOffset(12, 12),
-		Size = UDim2.fromOffset(40, 40),
-		BorderSizePixel = 0,
-		Active = false,
+	create("UIGradient", {
+		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 170, 170)),
+		Rotation = 90,
 	}, brandCard)
-	corner(logoBox, 11)
-	local logoBars: { Frame } = {}
-	for _, rot in ipairs({ 45, -45 }) do
-		local bar: Frame = create("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(22, 4),
-			Rotation = rot,
-			BorderSizePixel = 0,
-			Active = false,
-		}, logoBox)
-		corner(bar, 2)
-		table.insert(logoBars, bar)
-	end
+	local brandStroke = outline(brandCard, theme.accent, 0.55, 1)
 
 	local brandTitle = newLabel(brandCard, "Title", "WaveX", 18, TEXT_COLOR, Enum.Font.GothamBlack)
 	brandTitle.RichText = true
-	brandTitle.Position = UDim2.fromOffset(62, 10)
-	brandTitle.Size = UDim2.new(1, -70, 0, 24)
+	brandTitle.Position = UDim2.fromOffset(18, 10)
+	brandTitle.Size = UDim2.new(1, -30, 0, 26)
+	brandTitle.TextSize = 21
 	local brandSub = newLabel(brandCard, "Sub", "Basketball Zero", 12, Color3.fromRGB(150, 154, 168), Enum.Font.GothamMedium)
-	brandSub.Position = UDim2.fromOffset(62, 34)
-	brandSub.Size = UDim2.new(1, -70, 0, 18)
+	brandSub.Position = UDim2.fromOffset(18, 37)
+	brandSub.Size = UDim2.new(1, -30, 0, 18)
 
 	onTheme(function()
 		brandCard.BackgroundColor3 = theme.accent
 		brandCard.BackgroundTransparency = 0.86
 		brandStroke.Color = theme.accent
-		logoBox.BackgroundColor3 = theme.accent
-		for _, bar in ipairs(logoBars) do
-			bar.BackgroundColor3 = theme.onAccent
-		end
 		local hex = "3378FF"
 		pcall(function()
 			hex = theme.accent:ToHex()
@@ -842,7 +826,9 @@ do
 			Padding = UDim.new(0, 8),
 		}, scroller)
 		create("UIPadding", {
-			PaddingRight = UDim.new(0, 9),
+			PaddingLeft = UDim.new(0, 3),
+			PaddingRight = UDim.new(0, 6),
+			PaddingTop = UDim.new(0, 3),
 			PaddingBottom = UDim.new(0, 8),
 		}, scroller)
 		pages[name] = { frame = scroller, order = 0 }
@@ -874,6 +860,7 @@ do
 		row.BackgroundTransparency = 0
 		corner(row, 12)
 		local rowStroke = outline(row, WHITE, 0.94, 1)
+		local hovering = false
 
 		local lbl = newLabel(row, "Label", t(attrName), 14, TEXT_COLOR, Enum.Font.GothamMedium)
 		lbl.Position = UDim2.fromOffset(16, 10)
@@ -907,14 +894,20 @@ do
 			local pillColor = if enabled then theme.accent else theme.off
 			local knobColor = if enabled then WHITE else KNOB_OFF
 			local knobPos = UDim2.fromOffset(if enabled then 23 else 3, 3)
+			local rowColor = if enabled then theme.card:Lerp(theme.accent, 0.1) else theme.card
+			if hovering then
+				rowColor = rowColor:Lerp(WHITE, 0.05)
+			end
 			rowStroke.Color = if enabled then theme.accent else WHITE
 			rowStroke.Transparency = if enabled then 0.6 else 0.94
 			if first or instant == true then
 				first = false
+				row.BackgroundColor3 = rowColor
 				pill.BackgroundColor3 = pillColor
 				knob.BackgroundColor3 = knobColor
 				knob.Position = knobPos
 			else
+				tween(row, 0.14, { BackgroundColor3 = rowColor })
 				tween(pill, 0.14, { BackgroundColor3 = pillColor })
 				tween(knob, 0.14, { Position = knobPos, BackgroundColor3 = knobColor })
 			end
@@ -923,11 +916,18 @@ do
 		trackConn(row.Activated:Connect(function()
 			gui:SetAttribute(attrName, not (gui:GetAttribute(attrName) == true))
 		end))
+		trackConn(row.MouseEnter:Connect(function()
+			hovering = true
+			refresh(false)
+		end))
+		trackConn(row.MouseLeave:Connect(function()
+			hovering = false
+			refresh(false)
+		end))
 		trackConn(gui:GetAttributeChangedSignal(attrName):Connect(function()
 			refresh(false)
 		end))
 		onTheme(function()
-			row.BackgroundColor3 = theme.card
 			refresh(true)
 		end)
 		table.insert(pageItems[pageName], { frame = row, keys = { attrName, "Desc_" .. attrName }, isSection = false })
@@ -1313,9 +1313,11 @@ do
 				local vp = viewport()
 				panel.Position = UDim2.fromOffset(math.floor(vp.X / 2), math.floor(vp.Y / 2))
 			end
-			panelScale.Scale = fitScale * 0.92
+			panelScale.Scale = fitScale
+			local home = panel.Position
+			panel.Position = UDim2.new(home.X.Scale, home.X.Offset, home.Y.Scale, home.Y.Offset + 14)
 			panel.Visible = true
-			tween(panelScale, 0.18, { Scale = fitScale })
+			tween(panel, 0.16, { Position = home })
 		else
 			panel.Visible = false
 		end
@@ -1418,7 +1420,7 @@ do
 	local function fitScreen()
 		local vp = viewport()
 		local userScale = nearest(gui:GetAttribute("UiScale"), SCALE_OPTIONS, 1)
-		fitScale = math.max(0.4, math.min(userScale, (vp.X - 20) / PANEL_W, (vp.Y - 20) / PANEL_H))
+		fitScale = math.max(0.4, math.min(userScale, (vp.X - 40) / PANEL_W, (vp.Y - 40) / PANEL_H))
 		if isOpen then
 			panelScale.Scale = fitScale
 		end
