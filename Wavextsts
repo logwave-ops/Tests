@@ -191,6 +191,35 @@ local I18N: { [string]: { [string]: string } } = {
 		Sec_Defense = "DEFESA",
 		Sec_Steal = "ROUBO DE BOLA",
 		Sec_Misc = "UTILIDADES E LOJA",
+		Tab_Extra = "Extra",
+		Sec_Extra = "PERSONALIZAÇÃO",
+		ThemeColor = "Cor do tema",
+		ThemeBg = "Fundo do menu",
+		UiScale = "Tamanho do menu",
+		UiOpacity = "Opacidade do menu",
+		Search = "Buscar...",
+		Sub_Main = "Ataque, mobilidade e dribles.",
+		Sub_Defense = "Bloqueio, interceptação e bola ao alto.",
+		Sub_Steal = "Opções de roubo de bola.",
+		Sub_Misc = "Utilidades, loja e cutscenes.",
+		Sub_Extra = "Cores, tamanho e opacidade do menu.",
+		Desc_AutoShot = "Solta no ponto verde e mira na cesta.",
+		Desc_InfiniteDribbles = "Dribles sem limite.",
+		Desc_AntiStun = "Evita ficar atordoado.",
+		Desc_SpeedBoost = "Aumenta a velocidade de movimento.",
+		Desc_SuperDribbleDash = "Deixa o impulso do drible mais forte.",
+		Desc_AutoDodge = "Esquiva automaticamente.",
+		Desc_SmartDodge = "Esquiva de um jeito mais inteligente.",
+		Desc_DribbleCooldown = "Diminui a recarga do drible.",
+		Desc_AutoBlock = "Bloqueia arremessos de forma discreta.",
+		Desc_InterceptTpBall = "Intercepta a bola com teleporte.",
+		Desc_AutoTipOff = "Pula sozinho na bola ao alto.",
+		Desc_StealLunge = "Avanço maior ao roubar a bola (1.5x).",
+		Desc_NoStealSlow = "Sem lentidão ao tentar roubar.",
+		Desc_StealCooldown = "Diminui a recarga do roubo.",
+		Desc_SkipPackAnim = "Pula a animação de abrir pacotes.",
+		Desc_FreeSkipSpins = "Pula giros grátis de estilo, zona e caixas.",
+		Desc_NoCutscene = "Remove as cutscenes.",
 		AutoShot = "Arremesso Auto (Verde + Cesta + Mira)",
 		InfiniteDribbles = "Dribles Infinitos",
 		AntiStun = "Sem Atordoamento",
@@ -226,6 +255,35 @@ local I18N: { [string]: { [string]: string } } = {
 		Sec_Defense = "DEFENSE",
 		Sec_Steal = "STEAL",
 		Sec_Misc = "UTILITIES & SHOP",
+		Tab_Extra = "Extra",
+		Sec_Extra = "CUSTOMIZATION",
+		ThemeColor = "Theme color",
+		ThemeBg = "Menu background",
+		UiScale = "Menu size",
+		UiOpacity = "Menu opacity",
+		Search = "Search...",
+		Sub_Main = "Offense, mobility and dribbling.",
+		Sub_Defense = "Blocking, intercepting and tip-off.",
+		Sub_Steal = "Ball steal options.",
+		Sub_Misc = "Utilities, shop and cutscenes.",
+		Sub_Extra = "Menu colors, size and opacity.",
+		Desc_AutoShot = "Releases on the green window and aims at the hoop.",
+		Desc_InfiniteDribbles = "No dribble limit.",
+		Desc_AntiStun = "Prevents getting stunned.",
+		Desc_SpeedBoost = "Raises your movement speed.",
+		Desc_SuperDribbleDash = "Makes the dribble dash stronger.",
+		Desc_AutoDodge = "Dodges automatically.",
+		Desc_SmartDodge = "A smarter way of dodging.",
+		Desc_DribbleCooldown = "Shortens the dribble cooldown.",
+		Desc_AutoBlock = "Blocks shots in a subtle way.",
+		Desc_InterceptTpBall = "Intercepts the ball with a teleport.",
+		Desc_AutoTipOff = "Jumps on its own at the tip-off.",
+		Desc_StealLunge = "Longer lunge when stealing (1.5x).",
+		Desc_NoStealSlow = "No slowdown while stealing.",
+		Desc_StealCooldown = "Shortens the steal cooldown.",
+		Desc_SkipPackAnim = "Skips the pack opening animation.",
+		Desc_FreeSkipSpins = "Skips free spins for style, zone and crates.",
+		Desc_NoCutscene = "Removes cutscenes.",
 		AutoShot = "Auto Shot (Green + Swish + Aim)",
 		InfiniteDribbles = "Infinite Dribbles",
 		AntiStun = "Anti-Stun",
@@ -268,20 +326,141 @@ local bindCamera: () -> ()
 
 do
 	local TweenService = getService("TweenService")
+	local HttpService = getService("HttpService")
 
-	local ACCENT = Color3.fromRGB(255, 140, 40)
-	local ACCENT_2 = Color3.fromRGB(255, 200, 96)
-	local BG_COLOR = Color3.fromRGB(11, 11, 14)
-	local CARD_COLOR = Color3.fromRGB(22, 22, 27)
-	local TEXT_COLOR = Color3.fromRGB(236, 236, 242)
-	local MUTED_COLOR = Color3.fromRGB(128, 128, 140)
-	local DARK_TEXT = Color3.fromRGB(20, 14, 6)
 	local WHITE = Color3.new(1, 1, 1)
-	local PANEL_W = 440
-	local PANEL_H = 348
-	local BUBBLE = 56
+	local MUTED_COLOR = Color3.fromRGB(136, 140, 154)
+	local TEXT_COLOR = Color3.fromRGB(238, 240, 246)
+	local KNOB_OFF = Color3.fromRGB(150, 156, 170)
+	local PANEL_W = 660
+	local PANEL_H = 440
+	local SIDEBAR_W = 210
+	local BUBBLE = 62
 
-	local localizedLabels: { { label: TextLabel | TextButton, key: string } } = {}
+	local COLOR_PRESETS = {
+		{ pt = "Vermelho", en = "Red", color = Color3.fromRGB(255, 59, 59) },
+		{ pt = "Laranja", en = "Orange", color = Color3.fromRGB(255, 140, 40) },
+		{ pt = "Amarelo", en = "Yellow", color = Color3.fromRGB(255, 214, 10) },
+		{ pt = "Verde", en = "Green", color = Color3.fromRGB(46, 213, 115) },
+		{ pt = "Ciano", en = "Cyan", color = Color3.fromRGB(0, 200, 255) },
+		{ pt = "Azul", en = "Blue", color = Color3.fromRGB(51, 120, 255) },
+		{ pt = "Roxo", en = "Purple", color = Color3.fromRGB(155, 89, 255) },
+		{ pt = "Rosa", en = "Pink", color = Color3.fromRGB(255, 77, 166) },
+		{ pt = "Branco", en = "White", color = Color3.fromRGB(240, 240, 246) },
+		{ pt = "Dourado", en = "Gold", color = Color3.fromRGB(212, 175, 55) },
+	}
+
+	local BG_PRESETS = {
+		{ pt = "Preto", en = "Black", bg = Color3.fromRGB(10, 12, 16), card = Color3.fromRGB(20, 23, 30), off = Color3.fromRGB(40, 45, 56) },
+		{ pt = "Grafite", en = "Graphite", bg = Color3.fromRGB(24, 24, 28), card = Color3.fromRGB(36, 36, 42), off = Color3.fromRGB(58, 58, 68) },
+		{ pt = "Azul-noite", en = "Midnight", bg = Color3.fromRGB(9, 12, 24), card = Color3.fromRGB(18, 24, 42), off = Color3.fromRGB(34, 44, 74) },
+		{ pt = "Vinho", en = "Wine", bg = Color3.fromRGB(20, 8, 12), card = Color3.fromRGB(34, 16, 22), off = Color3.fromRGB(62, 30, 40) },
+		{ pt = "Floresta", en = "Forest", bg = Color3.fromRGB(8, 18, 14), card = Color3.fromRGB(16, 32, 26), off = Color3.fromRGB(30, 58, 48) },
+		{ pt = "Ametista", en = "Amethyst", bg = Color3.fromRGB(16, 9, 26), card = Color3.fromRGB(30, 18, 46), off = Color3.fromRGB(54, 34, 82) },
+	}
+
+	local SCALE_OPTIONS = { 0.8, 1, 1.2 }
+	local OPACITY_OPTIONS = { 0.03, 0.18, 0.35 }
+
+	-- ===== configuração salva =====
+	local CONFIG_FILE = "WaveX_BasketballZero.json"
+
+	local function pickIndex(value: any, count: number): number
+		local n = tonumber(value) or 1
+		return math.clamp(math.floor(n), 1, count)
+	end
+
+	local function nearest(value: any, list: { number }, default: number): number
+		local n = tonumber(value)
+		if not n then
+			return default
+		end
+		for _, item in ipairs(list) do
+			if math.abs(item - n) < 0.001 then
+				return item
+			end
+		end
+		return default
+	end
+
+	local function loadConfig(): { [string]: any }
+		local data: any = nil
+		if type(env.WaveXBzConfig) == "table" then
+			data = env.WaveXBzConfig
+		elseif type(isfile) == "function" and type(readfile) == "function" then
+			pcall(function()
+				if isfile(CONFIG_FILE) then
+					data = HttpService:JSONDecode(readfile(CONFIG_FILE))
+				end
+			end)
+		end
+		return if type(data) == "table" then data else {}
+	end
+
+	local saveQueued = false
+	local function queueSave()
+		if saveQueued then
+			return
+		end
+		saveQueued = true
+		task.delay(0.5, function()
+			saveQueued = false
+			local data = {
+				ThemeColor = gui:GetAttribute("ThemeColor"),
+				ThemeBg = gui:GetAttribute("ThemeBg"),
+				UiScale = gui:GetAttribute("UiScale"),
+				UiOpacity = gui:GetAttribute("UiOpacity"),
+			}
+			env.WaveXBzConfig = data
+			if type(writefile) == "function" then
+				pcall(function()
+					writefile(CONFIG_FILE, HttpService:JSONEncode(data))
+				end)
+			end
+		end)
+	end
+
+	local cfg = loadConfig()
+	gui:SetAttribute("ThemeColor", pickIndex(cfg.ThemeColor or 6, #COLOR_PRESETS))
+	gui:SetAttribute("ThemeBg", pickIndex(cfg.ThemeBg or 1, #BG_PRESETS))
+	gui:SetAttribute("UiScale", nearest(cfg.UiScale, SCALE_OPTIONS, 1))
+	gui:SetAttribute("UiOpacity", nearest(cfg.UiOpacity, OPACITY_OPTIONS, 0.03))
+
+	-- ===== tema =====
+	local theme: any = {}
+	local hooks: { () -> () } = {}
+	local extraRefresh: (() -> ())? = nil
+
+	local function computeTheme()
+		local c = COLOR_PRESETS[pickIndex(gui:GetAttribute("ThemeColor"), #COLOR_PRESETS)].color
+		local b = BG_PRESETS[pickIndex(gui:GetAttribute("ThemeBg"), #BG_PRESETS)]
+		theme.accent = c
+		theme.accent2 = c:Lerp(WHITE, 0.35)
+		local lum = c.R * 0.299 + c.G * 0.587 + c.B * 0.114
+		theme.onAccent = if lum > 0.62 then Color3.fromRGB(18, 14, 8) else WHITE
+		theme.bg = b.bg
+		theme.card = b.card
+		theme.off = b.off
+		theme.opacity = nearest(gui:GetAttribute("UiOpacity"), OPACITY_OPTIONS, 0.03)
+	end
+	computeTheme()
+
+	local function onTheme(fn: () -> ())
+		table.insert(hooks, fn)
+		fn()
+	end
+
+	local function applyTheme()
+		computeTheme()
+		for _, fn in ipairs(hooks) do
+			pcall(fn)
+		end
+		if extraRefresh then
+			extraRefresh()
+		end
+	end
+
+	local localizedLabels: { { label: TextLabel | TextButton, key: string, extra: (() -> string)? } } = {}
 	local activeTab = "Main"
 	local isOpen = false
 	local panelPlaced = false
@@ -307,6 +486,7 @@ do
 			TextColor3 = color,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Center,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 		}, parent)
 	end
 
@@ -334,71 +514,221 @@ do
 		return math.floor(math.clamp(x, minX, maxX) + 0.5), math.floor(math.clamp(y, minY, maxY) + 0.5)
 	end
 
+	-- ícones simples feitos de formas (sem imagens)
+	local function buildIcon(parent: Instance, kind: string, x: number, y: number): { holder: Frame, parts: { Frame } }
+		local holder: Frame = create("Frame", {
+			Name = "Icon",
+			Position = UDim2.fromOffset(x, y),
+			Size = UDim2.fromOffset(20, 20),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Active = false,
+		}, parent)
+		local parts: { Frame } = {}
+		local function part(px: number, py: number, w: number, h: number, rot: number, radius: number)
+			local f: Frame = create("Frame", {
+				Position = UDim2.fromOffset(px, py),
+				Size = UDim2.fromOffset(w, h),
+				Rotation = rot,
+				BackgroundColor3 = WHITE,
+				BorderSizePixel = 0,
+				Active = false,
+			}, holder)
+			corner(f, radius)
+			table.insert(parts, f)
+		end
+		if kind == "Main" then
+			part(8, 1, 5, 9, 18, 2)
+			part(5, 9, 5, 9, 18, 2)
+		elseif kind == "Defense" then
+			part(2, 2, 7, 7, 0, 2)
+			part(11, 2, 7, 7, 0, 2)
+			part(2, 11, 7, 7, 0, 2)
+			part(11, 11, 7, 7, 0, 2)
+		elseif kind == "Steal" then
+			part(4, 4, 12, 12, 45, 2)
+		elseif kind == "Misc" then
+			part(2, 3, 16, 2, 0, 1)
+			part(2, 9, 16, 2, 0, 1)
+			part(2, 15, 11, 2, 0, 1)
+		else
+			part(2, 10, 7, 7, 0, 4)
+			part(7, 2, 7, 7, 0, 4)
+			part(12, 10, 7, 7, 0, 4)
+		end
+		return { holder = holder, parts = parts }
+	end
+
 	-- ===== painel =====
 	local panel: Frame = create("Frame", {
 		Name = "Panel",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromOffset(PANEL_W, PANEL_H),
 		Size = UDim2.fromOffset(PANEL_W, PANEL_H),
-		BackgroundColor3 = BG_COLOR,
-		BackgroundTransparency = 0.03,
+		BackgroundColor3 = theme.bg,
+		BackgroundTransparency = theme.opacity,
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 		Active = true,
 		Visible = false,
 	}, gui)
 	corner(panel, 16)
-	outline(panel, WHITE, 0.9, 1)
+	local panelStroke = outline(panel, theme.accent, 0.6, 1)
 	local panelScale: UIScale = create("UIScale", { Name = "Scale", Scale = 1 }, panel)
+	onTheme(function()
+		panel.BackgroundColor3 = theme.bg
+		panel.BackgroundTransparency = theme.opacity
+		panelStroke.Color = theme.accent
+	end)
 
-	local topBar: Frame = create("Frame", {
-		Name = "AccentBar",
-		Size = UDim2.new(1, 0, 0, 2),
+	create("Frame", {
+		Name = "SidebarDivider",
+		Position = UDim2.fromOffset(SIDEBAR_W, 14),
+		Size = UDim2.new(0, 1, 1, -28),
 		BackgroundColor3 = WHITE,
+		BackgroundTransparency = 0.93,
 		BorderSizePixel = 0,
 	}, panel)
-	gradient(topBar, ACCENT, ACCENT_2).Rotation = 0
 
+	-- ===== lateral: marca =====
+	local brandCard: Frame = create("Frame", {
+		Name = "BrandCard",
+		Position = UDim2.fromOffset(12, 12),
+		Size = UDim2.fromOffset(SIDEBAR_W - 24, 64),
+		BorderSizePixel = 0,
+		Active = true,
+	}, panel)
+	corner(brandCard, 12)
+	local brandStroke = outline(brandCard, theme.accent, 0.55, 1)
+
+	local logoBox: Frame = create("Frame", {
+		Name = "Logo",
+		Position = UDim2.fromOffset(12, 12),
+		Size = UDim2.fromOffset(40, 40),
+		BorderSizePixel = 0,
+		Active = false,
+	}, brandCard)
+	corner(logoBox, 11)
+	local logoBars: { Frame } = {}
+	for _, rot in ipairs({ 45, -45 }) do
+		local bar: Frame = create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(22, 4),
+			Rotation = rot,
+			BorderSizePixel = 0,
+			Active = false,
+		}, logoBox)
+		corner(bar, 2)
+		table.insert(logoBars, bar)
+	end
+
+	local brandTitle = newLabel(brandCard, "Title", "WaveX", 18, TEXT_COLOR, Enum.Font.GothamBlack)
+	brandTitle.RichText = true
+	brandTitle.Position = UDim2.fromOffset(62, 10)
+	brandTitle.Size = UDim2.new(1, -70, 0, 24)
+	local brandSub = newLabel(brandCard, "Sub", "Basketball Zero", 12, Color3.fromRGB(150, 154, 168), Enum.Font.GothamMedium)
+	brandSub.Position = UDim2.fromOffset(62, 34)
+	brandSub.Size = UDim2.new(1, -70, 0, 18)
+
+	onTheme(function()
+		brandCard.BackgroundColor3 = theme.accent
+		brandCard.BackgroundTransparency = 0.86
+		brandStroke.Color = theme.accent
+		logoBox.BackgroundColor3 = theme.accent
+		for _, bar in ipairs(logoBars) do
+			bar.BackgroundColor3 = theme.onAccent
+		end
+		local hex = "3378FF"
+		pcall(function()
+			hex = theme.accent:ToHex()
+		end)
+		brandTitle.Text = 'Wave<font color="#' .. hex .. '">X</font>'
+	end)
+
+	-- ===== lateral: busca =====
+	local searchCard: Frame = create("Frame", {
+		Name = "SearchCard",
+		Position = UDim2.fromOffset(12, 86),
+		Size = UDim2.fromOffset(SIDEBAR_W - 24, 38),
+		BorderSizePixel = 0,
+	}, panel)
+	corner(searchCard, 10)
+	outline(searchCard, WHITE, 0.94, 1)
+
+	local lens: Frame = create("Frame", {
+		Name = "Lens",
+		Position = UDim2.fromOffset(14, 11),
+		Size = UDim2.fromOffset(12, 12),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Active = false,
+	}, searchCard)
+	corner(lens, 6)
+	outline(lens, MUTED_COLOR, 0, 2)
+	local lensHandle: Frame = create("Frame", {
+		Name = "Handle",
+		Position = UDim2.fromOffset(22, 21),
+		Size = UDim2.fromOffset(7, 2),
+		Rotation = 45,
+		BackgroundColor3 = MUTED_COLOR,
+		BorderSizePixel = 0,
+		Active = false,
+	}, searchCard)
+	corner(lensHandle, 1)
+
+	local searchBox: TextBox = create("TextBox", {
+		Name = "Search",
+		Position = UDim2.fromOffset(38, 0),
+		Size = UDim2.new(1, -46, 1, 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ClearTextOnFocus = false,
+		Font = Enum.Font.GothamMedium,
+		Text = "",
+		PlaceholderText = t("Search"),
+		PlaceholderColor3 = MUTED_COLOR,
+		TextColor3 = TEXT_COLOR,
+		TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, searchCard)
+
+	onTheme(function()
+		searchCard.BackgroundColor3 = theme.card
+	end)
+
+	-- ===== conteúdo: cabeçalho =====
 	local header: Frame = create("Frame", {
 		Name = "Header",
-		Position = UDim2.fromOffset(0, 2),
-		Size = UDim2.new(1, 0, 0, 54),
+		Position = UDim2.fromOffset(SIDEBAR_W + 1, 0),
+		Size = UDim2.new(1, -(SIDEBAR_W + 1), 0, 70),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Active = true,
 	}, panel)
 
-	local titleRow: Frame = create("Frame", {
-		Name = "Title",
-		Position = UDim2.fromOffset(16, 0),
-		Size = UDim2.new(1, -170, 1, 0),
-		BackgroundTransparency = 1,
+	local headerIconBox: Frame = create("Frame", {
+		Name = "IconBox",
+		Position = UDim2.fromOffset(20, 15),
+		Size = UDim2.fromOffset(40, 40),
 		BorderSizePixel = 0,
+		Active = false,
 	}, header)
-	create("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		VerticalAlignment = Enum.VerticalAlignment.Center,
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 8),
-	}, titleRow)
+	corner(headerIconBox, 11)
+	outline(headerIconBox, WHITE, 0.93, 1)
 
-	local brand = newLabel(titleRow, "Brand", 'Wave<font color="rgb(255,140,40)">X</font>', 21, TEXT_COLOR, Enum.Font.GothamBlack)
-	brand.RichText = true
-	brand.AutomaticSize = Enum.AutomaticSize.X
-	brand.Size = UDim2.fromOffset(0, 24)
-	brand.LayoutOrder = 1
-
-	local gameName = newLabel(titleRow, "GameName", "Basketball Zero", 13, Color3.fromRGB(150, 150, 160), Enum.Font.GothamMedium)
-	gameName.AutomaticSize = Enum.AutomaticSize.X
-	gameName.Size = UDim2.fromOffset(0, 24)
-	gameName.TextTruncate = Enum.TextTruncate.AtEnd
-	gameName.LayoutOrder = 2
+	local headerTitle = newLabel(header, "Title", "", 17, TEXT_COLOR, Enum.Font.GothamBold)
+	headerTitle.Position = UDim2.fromOffset(72, 14)
+	headerTitle.Size = UDim2.new(1, -240, 0, 22)
+	local headerSub = newLabel(header, "Sub", "", 12, MUTED_COLOR, Enum.Font.GothamMedium)
+	headerSub.Position = UDim2.fromOffset(72, 36)
+	headerSub.Size = UDim2.new(1, -240, 0, 18)
 
 	local controls: Frame = create("Frame", {
 		Name = "Controls",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.fromOffset(134, 28),
+		Position = UDim2.new(1, -14, 0.5, 0),
+		Size = UDim2.fromOffset(150, 32),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 	}, header)
@@ -412,80 +742,86 @@ do
 
 	local langBox: Frame = create("Frame", {
 		Name = "Lang",
-		Size = UDim2.fromOffset(64, 26),
-		BackgroundColor3 = CARD_COLOR,
+		Size = UDim2.fromOffset(72, 30),
 		BorderSizePixel = 0,
 		LayoutOrder = 1,
 	}, controls)
-	corner(langBox, 8)
+	corner(langBox, 9)
 	outline(langBox, WHITE, 0.92, 1)
-	local ptBtn: TextButton = button(langBox, "PT", "PT", 2, 2, 30, 22)
-	ptBtn.TextSize = 11
+	local ptBtn: TextButton = button(langBox, "PT", "PT", 3, 3, 33, 24)
+	ptBtn.TextSize = 12
 	ptBtn.BackgroundTransparency = 0
-	corner(ptBtn, 6)
-	local enBtn: TextButton = button(langBox, "EN", "EN", 32, 2, 30, 22)
-	enBtn.TextSize = 11
+	corner(ptBtn, 7)
+	local enBtn: TextButton = button(langBox, "EN", "EN", 36, 3, 33, 24)
+	enBtn.TextSize = 12
 	enBtn.BackgroundTransparency = 0
-	corner(enBtn, 6)
+	corner(enBtn, 7)
 
-	local hideBtn: TextButton = button(controls, "Hide", "–", 0, 0, 28, 26)
+	local hideBtn: TextButton = button(controls, "Hide", "–", 0, 0, 32, 30)
 	hideBtn.LayoutOrder = 2
 	hideBtn.BackgroundTransparency = 0
-	hideBtn.BackgroundColor3 = CARD_COLOR
 	hideBtn.TextColor3 = TEXT_COLOR
-	corner(hideBtn, 8)
+	hideBtn.TextSize = 18
+	corner(hideBtn, 9)
 
-	close = button(controls, "Close", "×", 0, 0, 28, 26)
+	close = button(controls, "Close", "×", 0, 0, 32, 30)
 	close.LayoutOrder = 3
 	close.BackgroundTransparency = 0
-	close.BackgroundColor3 = CARD_COLOR
 	close.TextColor3 = Color3.fromRGB(255, 120, 110)
-	corner(close, 8)
+	close.TextSize = 20
+	corner(close, 9)
+
+	onTheme(function()
+		headerIconBox.BackgroundColor3 = theme.card
+		langBox.BackgroundColor3 = theme.card
+		hideBtn.BackgroundColor3 = theme.card
+		close.BackgroundColor3 = theme.card
+	end)
 
 	create("Frame", {
-		Name = "Divider",
-		Position = UDim2.fromOffset(16, 57),
-		Size = UDim2.new(1, -32, 0, 1),
+		Name = "HeaderLine",
+		Position = UDim2.fromOffset(SIDEBAR_W + 1, 70),
+		Size = UDim2.new(1, -(SIDEBAR_W + 1), 0, 1),
 		BackgroundColor3 = WHITE,
 		BackgroundTransparency = 0.93,
 		BorderSizePixel = 0,
 	}, panel)
 
-	-- ===== abas =====
-	local tabBar: Frame = create("Frame", {
-		Name = "Tabs",
-		Position = UDim2.fromOffset(16, 66),
-		Size = UDim2.new(1, -32, 0, 30),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-	}, panel)
-
+	-- ===== conteúdo: páginas =====
 	local host: Frame = create("Frame", {
 		Name = "Pages",
-		Position = UDim2.fromOffset(16, 104),
-		Size = UDim2.new(1, -32, 1, -118),
+		Position = UDim2.fromOffset(SIDEBAR_W + 17, 82),
+		Size = UDim2.new(1, -(SIDEBAR_W + 33), 1, -94),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 	}, panel)
 
-	local tabNames = { "Main", "Defense", "Steal", "Misc" }
-	local tabButtons: { [string]: { btn: TextButton, outline: UIStroke } } = {}
+	local tabNames = { "Main", "Defense", "Steal", "Misc", "Extra" }
+	local tabButtons: { [string]: { btn: TextButton, stroke: UIStroke, label: TextLabel, parts: { Frame }, top: number } } = {}
 	local pages: { [string]: { frame: ScrollingFrame, order: number } } = {}
+	local pageItems: { [string]: { { frame: GuiObject, keys: { string }, isSection: boolean } } } = {}
+
+	local indicator: Frame = create("Frame", {
+		Name = "Indicator",
+		Position = UDim2.fromOffset(4, 134 + 9),
+		Size = UDim2.fromOffset(3, 22),
+		BorderSizePixel = 0,
+	}, panel)
+	corner(indicator, 2)
 
 	for index, name in ipairs(tabNames) do
-		local n = #tabNames
-		local gap = 6
-		local tabBtn: TextButton = button(tabBar, name, t("Tab_" .. name), 0, 0, 0, 0)
-		tabBtn.Position = UDim2.new((index - 1) / n, (index - 1) * gap / n, 0, 0)
-		tabBtn.Size = UDim2.new(1 / n, -gap * (n - 1) / n, 1, 0)
-		tabBtn.TextSize = 12
-		tabBtn.BackgroundColor3 = ACCENT
+		local top = 134 + (index - 1) * 44
+		local tabBtn: TextButton = button(panel, name, "", 12, top, SIDEBAR_W - 24, 40)
 		tabBtn.BackgroundTransparency = 1
-		corner(tabBtn, 9)
-		local tabStroke = outline(tabBtn, ACCENT, 1, 1)
-		tabButtons[name] = { btn = tabBtn, outline = tabStroke }
-		table.insert(localizedLabels, { label = tabBtn, key = "Tab_" .. name })
+		corner(tabBtn, 10)
+		local tabStroke = outline(tabBtn, WHITE, 1, 1)
+		local icon = buildIcon(tabBtn, name, 14, 10)
+		local lbl = newLabel(tabBtn, "Label", t("Tab_" .. name), 14, MUTED_COLOR, Enum.Font.GothamMedium)
+		lbl.Position = UDim2.fromOffset(46, 0)
+		lbl.Size = UDim2.new(1, -54, 1, 0)
+		tabButtons[name] = { btn = tabBtn, stroke = tabStroke, label = lbl, parts = icon.parts, top = top }
+		table.insert(localizedLabels, { label = lbl, key = "Tab_" .. name })
 
 		local scroller: ScrollingFrame = create("ScrollingFrame", {
 			Name = name .. "Page",
@@ -493,7 +829,7 @@ do
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			ScrollBarThickness = 3,
-			ScrollBarImageColor3 = ACCENT,
+			ScrollBarImageColor3 = theme.accent,
 			ScrollBarImageTransparency = 0.4,
 			ScrollingDirection = Enum.ScrollingDirection.Y,
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
@@ -503,13 +839,17 @@ do
 		}, host)
 		create("UIListLayout", {
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, 6),
+			Padding = UDim.new(0, 8),
 		}, scroller)
 		create("UIPadding", {
-			PaddingRight = UDim.new(0, 8),
-			PaddingBottom = UDim.new(0, 6),
+			PaddingRight = UDim.new(0, 9),
+			PaddingBottom = UDim.new(0, 8),
 		}, scroller)
 		pages[name] = { frame = scroller, order = 0 }
+		pageItems[name] = {}
+		onTheme(function()
+			scroller.ScrollBarImageColor3 = theme.accent
+		end)
 	end
 
 	local function nextOrder(page: { frame: ScrollingFrame, order: number }): number
@@ -519,55 +859,57 @@ do
 
 	local function addSection(pageName: string, key: string)
 		local page = pages[pageName]
-		local lbl = newLabel(page.frame, "Section", t(key), 10, MUTED_COLOR, Enum.Font.GothamBold)
-		lbl.Size = UDim2.new(1, 0, 0, 16)
+		local lbl = newLabel(page.frame, "Section", t(key), 12, MUTED_COLOR, Enum.Font.GothamMedium)
+		lbl.Size = UDim2.new(1, 0, 0, 20)
 		lbl.LayoutOrder = nextOrder(page)
 		table.insert(localizedLabels, { label = lbl, key = key })
+		table.insert(pageItems[pageName], { frame = lbl, keys = { key }, isSection = true })
 	end
 
 	local function addToggle(pageName: string, attrName: string)
 		local page = pages[pageName]
-		local row: TextButton = button(page.frame, attrName, "", 0, 0, 0, 40)
-		row.Size = UDim2.new(1, 0, 0, 40)
+		local row: TextButton = button(page.frame, attrName, "", 0, 0, 0, 62)
+		row.Size = UDim2.new(1, 0, 0, 62)
 		row.LayoutOrder = nextOrder(page)
-		row.BackgroundColor3 = CARD_COLOR
 		row.BackgroundTransparency = 0
-		corner(row, 10)
+		corner(row, 12)
 		local rowStroke = outline(row, WHITE, 0.94, 1)
 
-		local lbl = newLabel(row, "Label", t(attrName), 12, TEXT_COLOR, Enum.Font.GothamMedium)
-		lbl.Position = UDim2.fromOffset(14, 0)
-		lbl.Size = UDim2.new(1, -74, 1, 0)
-		lbl.TextTruncate = Enum.TextTruncate.AtEnd
+		local lbl = newLabel(row, "Label", t(attrName), 14, TEXT_COLOR, Enum.Font.GothamMedium)
+		lbl.Position = UDim2.fromOffset(16, 10)
+		lbl.Size = UDim2.new(1, -92, 0, 20)
 		table.insert(localizedLabels, { label = lbl, key = attrName })
+
+		local desc = newLabel(row, "Desc", t("Desc_" .. attrName), 11, MUTED_COLOR, Enum.Font.GothamMedium)
+		desc.Position = UDim2.fromOffset(16, 32)
+		desc.Size = UDim2.new(1, -92, 0, 18)
+		table.insert(localizedLabels, { label = desc, key = "Desc_" .. attrName })
 
 		local pill: Frame = create("Frame", {
 			Name = "Pill",
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -12, 0.5, 0),
-			Size = UDim2.fromOffset(38, 20),
-			BackgroundColor3 = Color3.fromRGB(40, 40, 48),
+			Position = UDim2.new(1, -14, 0.5, 0),
+			Size = UDim2.fromOffset(46, 26),
 			BorderSizePixel = 0,
 		}, row)
-		corner(pill, 10)
+		corner(pill, 13)
 		local knob: Frame = create("Frame", {
 			Name = "Knob",
-			Position = UDim2.fromOffset(2, 2),
-			Size = UDim2.fromOffset(16, 16),
-			BackgroundColor3 = Color3.fromRGB(150, 150, 162),
+			Position = UDim2.fromOffset(3, 3),
+			Size = UDim2.fromOffset(20, 20),
 			BorderSizePixel = 0,
 		}, pill)
-		corner(knob, 8)
+		corner(knob, 10)
 
 		local first = true
-		local function refresh()
+		local function refresh(instant: any)
 			local enabled = gui:GetAttribute(attrName) == true
-			local pillColor = if enabled then ACCENT else Color3.fromRGB(40, 40, 48)
-			local knobColor = if enabled then WHITE else Color3.fromRGB(150, 150, 162)
-			local knobPos = UDim2.fromOffset(if enabled then 20 else 2, 2)
-			rowStroke.Color = if enabled then ACCENT else WHITE
-			rowStroke.Transparency = if enabled then 0.65 else 0.94
-			if first then
+			local pillColor = if enabled then theme.accent else theme.off
+			local knobColor = if enabled then WHITE else KNOB_OFF
+			local knobPos = UDim2.fromOffset(if enabled then 23 else 3, 3)
+			rowStroke.Color = if enabled then theme.accent else WHITE
+			rowStroke.Transparency = if enabled then 0.6 else 0.94
+			if first or instant == true then
 				first = false
 				pill.BackgroundColor3 = pillColor
 				knob.BackgroundColor3 = knobColor
@@ -581,48 +923,53 @@ do
 		trackConn(row.Activated:Connect(function()
 			gui:SetAttribute(attrName, not (gui:GetAttribute(attrName) == true))
 		end))
-		trackConn(gui:GetAttributeChangedSignal(attrName):Connect(refresh))
-		refresh()
+		trackConn(gui:GetAttributeChangedSignal(attrName):Connect(function()
+			refresh(false)
+		end))
+		onTheme(function()
+			row.BackgroundColor3 = theme.card
+			refresh(true)
+		end)
+		table.insert(pageItems[pageName], { frame = row, keys = { attrName, "Desc_" .. attrName }, isSection = false })
 	end
 
 	local function addSelector(pageName: string, attrName: string, options: { { label: string, value: number } })
 		local page = pages[pageName]
 		local box: Frame = create("Frame", {
 			Name = attrName .. "Box",
-			Size = UDim2.new(1, 0, 0, 62),
-			BackgroundColor3 = CARD_COLOR,
+			Size = UDim2.new(1, 0, 0, 80),
 			BorderSizePixel = 0,
 			LayoutOrder = nextOrder(page),
 		}, page.frame)
-		corner(box, 10)
+		corner(box, 12)
 		outline(box, WHITE, 0.94, 1)
 
-		local cap = newLabel(box, "Caption", t(attrName), 11, MUTED_COLOR, Enum.Font.GothamMedium)
-		cap.Position = UDim2.fromOffset(14, 6)
-		cap.Size = UDim2.new(1, -28, 0, 18)
+		local cap = newLabel(box, "Caption", t(attrName), 14, TEXT_COLOR, Enum.Font.GothamMedium)
+		cap.Position = UDim2.fromOffset(16, 9)
+		cap.Size = UDim2.new(1, -32, 0, 20)
 		table.insert(localizedLabels, { label = cap, key = attrName })
 
 		local chips: Frame = create("Frame", {
 			Name = "Chips",
-			Position = UDim2.fromOffset(12, 28),
-			Size = UDim2.new(1, -24, 0, 26),
+			Position = UDim2.fromOffset(14, 38),
+			Size = UDim2.new(1, -28, 0, 32),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 		}, box)
 
 		local entries: { { value: number, btn: TextButton, outline: UIStroke } } = {}
 		local n = #options
-		local gap = 6
+		local gap = 8
 
 		local function refresh()
 			local current = gui:GetAttribute(attrName)
 			for _, entry in ipairs(entries) do
 				local selected = current == entry.value
-				entry.btn.BackgroundColor3 = if selected then ACCENT else Color3.fromRGB(34, 34, 42)
-				entry.btn.BackgroundTransparency = if selected then 0.8 else 0
-				entry.btn.TextColor3 = if selected then ACCENT else Color3.fromRGB(160, 160, 172)
-				entry.outline.Color = if selected then ACCENT else WHITE
-				entry.outline.Transparency = if selected then 0.55 else 0.94
+				entry.btn.BackgroundColor3 = if selected then theme.accent else theme.off
+				entry.btn.BackgroundTransparency = if selected then 0.78 else 0
+				entry.btn.TextColor3 = if selected then theme.accent else Color3.fromRGB(172, 176, 190)
+				entry.outline.Color = if selected then theme.accent else WHITE
+				entry.outline.Transparency = if selected then 0.5 else 0.94
 			end
 		end
 
@@ -630,9 +977,9 @@ do
 			local chip: TextButton = button(chips, tostring(item.value), item.label, 0, 0, 0, 0)
 			chip.Position = UDim2.new((index - 1) / n, (index - 1) * gap / n, 0, 0)
 			chip.Size = UDim2.new(1 / n, -gap * (n - 1) / n, 1, 0)
-			chip.TextSize = 11
+			chip.TextSize = 13
 			chip.BackgroundTransparency = 0
-			corner(chip, 8)
+			corner(chip, 9)
 			local chipStroke = outline(chip, WHITE, 0.94, 1)
 			table.insert(entries, { value = item.value, btn = chip, outline = chipStroke })
 			trackConn(chip.Activated:Connect(function()
@@ -641,7 +988,100 @@ do
 		end
 
 		trackConn(gui:GetAttributeChangedSignal(attrName):Connect(refresh))
-		refresh()
+		onTheme(function()
+			box.BackgroundColor3 = theme.card
+			refresh()
+		end)
+		table.insert(pageItems[pageName], { frame = box, keys = { attrName }, isSection = false })
+	end
+
+	local function addSwatches(pageName: string, attrName: string, presets: { any }, isBg: boolean)
+		local page = pages[pageName]
+		local cell, pad = 40, 8
+		local innerW = PANEL_W - (SIDEBAR_W + 33) - 9 - 28
+		local perRow = math.max(1, math.floor((innerW + pad) / (cell + pad)))
+		local rows = math.ceil(#presets / perRow)
+		local gridH = rows * cell + (rows - 1) * pad
+
+		local box: Frame = create("Frame", {
+			Name = attrName .. "Box",
+			Size = UDim2.new(1, 0, 0, 44 + gridH + 14),
+			BorderSizePixel = 0,
+			LayoutOrder = nextOrder(page),
+		}, page.frame)
+		corner(box, 12)
+		outline(box, WHITE, 0.94, 1)
+
+		local cap = newLabel(box, "Caption", t(attrName), 14, TEXT_COLOR, Enum.Font.GothamMedium)
+		cap.Position = UDim2.fromOffset(16, 10)
+		cap.Size = UDim2.new(1, -32, 0, 22)
+		table.insert(localizedLabels, {
+			label = cap,
+			key = attrName,
+			extra = function()
+				local p = presets[pickIndex(gui:GetAttribute(attrName), #presets)]
+				return ": " .. (if getLang() == "EN" then p.en else p.pt)
+			end,
+		})
+
+		local grid: Frame = create("Frame", {
+			Name = "Grid",
+			Position = UDim2.fromOffset(14, 44),
+			Size = UDim2.new(1, -28, 0, gridH),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+		}, box)
+		create("UIGridLayout", {
+			CellSize = UDim2.fromOffset(cell, cell),
+			CellPadding = UDim2.fromOffset(pad, pad),
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Left,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}, grid)
+
+		local swatches: { { btn: TextButton, stroke: UIStroke, dot: Frame } } = {}
+		for index, p in ipairs(presets) do
+			local fill: Color3 = if isBg then p.card else p.color
+			local sw: TextButton = button(grid, "Swatch" .. index, "", 0, 0, cell, cell)
+			sw.LayoutOrder = index
+			sw.BackgroundTransparency = 0
+			sw.BackgroundColor3 = fill
+			corner(sw, 20)
+			local swStroke = outline(sw, WHITE, 0.7, 1)
+			local lum = fill.R * 0.299 + fill.G * 0.587 + fill.B * 0.114
+			local dot: Frame = create("Frame", {
+				Name = "Dot",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(14, 14),
+				BackgroundColor3 = if lum > 0.62 then Color3.fromRGB(18, 14, 8) else WHITE,
+				BorderSizePixel = 0,
+				Visible = false,
+				Active = false,
+			}, sw)
+			corner(dot, 7)
+			table.insert(swatches, { btn = sw, stroke = swStroke, dot = dot })
+			trackConn(sw.Activated:Connect(function()
+				gui:SetAttribute(attrName, index)
+			end))
+		end
+
+		local function refresh()
+			local current = pickIndex(gui:GetAttribute(attrName), #presets)
+			for index, entry in ipairs(swatches) do
+				local selected = index == current
+				entry.dot.Visible = selected
+				entry.stroke.Transparency = if selected then 0 else 0.7
+				entry.stroke.Thickness = if selected then 2 else 1
+			end
+		end
+
+		trackConn(gui:GetAttributeChangedSignal(attrName):Connect(refresh))
+		onTheme(function()
+			box.BackgroundColor3 = theme.card
+			refresh()
+		end)
+		table.insert(pageItems[pageName], { frame = box, keys = { attrName }, isSection = false })
 	end
 
 	-- ===== conteúdo =====
@@ -694,18 +1134,37 @@ do
 	addToggle("Misc", "FreeSkipSpins")
 	addToggle("Misc", "NoCutscene")
 
-	-- ===== idioma e abas =====
+	addSection("Extra", "Sec_Extra")
+	addSwatches("Extra", "ThemeColor", COLOR_PRESETS, false)
+	addSwatches("Extra", "ThemeBg", BG_PRESETS, true)
+	addSelector("Extra", "UiScale", {
+		{ label = "0.8x", value = 0.8 },
+		{ label = "1x", value = 1 },
+		{ label = "1.2x", value = 1.2 },
+	})
+	addSelector("Extra", "UiOpacity", {
+		{ label = "100%", value = 0.03 },
+		{ label = "85%", value = 0.18 },
+		{ label = "65%", value = 0.35 },
+	})
+
+	-- ===== idioma, abas e busca =====
 	local function applyLanguage()
 		local isPt = getLang() == "PT"
-		ptBtn.BackgroundColor3 = if isPt then ACCENT else CARD_COLOR
-		ptBtn.TextColor3 = if isPt then DARK_TEXT else MUTED_COLOR
-		enBtn.BackgroundColor3 = if not isPt then ACCENT else CARD_COLOR
-		enBtn.TextColor3 = if not isPt then DARK_TEXT else MUTED_COLOR
+		ptBtn.BackgroundColor3 = if isPt then theme.accent else theme.card
+		ptBtn.TextColor3 = if isPt then theme.onAccent else MUTED_COLOR
+		enBtn.BackgroundColor3 = if not isPt then theme.accent else theme.card
+		enBtn.TextColor3 = if not isPt then theme.onAccent else MUTED_COLOR
+		searchBox.PlaceholderText = t("Search")
 		for _, entry in ipairs(localizedLabels) do
-			entry.label.Text = t(entry.key)
+			local suffix = if entry.extra then entry.extra() else ""
+			entry.label.Text = t(entry.key) .. suffix
 		end
+		headerTitle.Text = t("Tab_" .. activeTab)
+		headerSub.Text = t("Sub_" .. activeTab)
 	end
 
+	local firstSelect = true
 	local function selectTab(name: string)
 		if not pages[name] then
 			name = "Main"
@@ -713,12 +1172,72 @@ do
 		activeTab = name
 		for tabName, info in pairs(tabButtons) do
 			local active = tabName == name
-			info.btn.BackgroundTransparency = if active then 0.82 else 1
-			info.btn.TextColor3 = if active then ACCENT else MUTED_COLOR
-			info.outline.Transparency = if active then 0.6 else 1
+			info.btn.BackgroundColor3 = theme.card
+			info.btn.BackgroundTransparency = if active then 0 else 1
+			info.stroke.Transparency = if active then 0.88 else 1
+			info.label.TextColor3 = if active then TEXT_COLOR else MUTED_COLOR
+			for _, p in ipairs(info.parts) do
+				p.BackgroundColor3 = if active then theme.accent else MUTED_COLOR
+			end
 			pages[tabName].frame.Visible = active
 		end
+		indicator.BackgroundColor3 = theme.accent
+		local target = UDim2.fromOffset(4, tabButtons[name].top + 9)
+		if firstSelect then
+			firstSelect = false
+			indicator.Position = target
+		else
+			tween(indicator, 0.15, { Position = target })
+		end
+		headerTitle.Text = t("Tab_" .. name)
+		headerSub.Text = t("Sub_" .. name)
+		for _, child in ipairs(headerIconBox:GetChildren()) do
+			if child.Name == "Icon" then
+				child:Destroy()
+			end
+		end
+		local ic = buildIcon(headerIconBox, name, 10, 10)
+		for _, p in ipairs(ic.parts) do
+			p.BackgroundColor3 = theme.accent
+		end
 	end
+
+	local function applyFilter()
+		local q = string.lower(string.match(searchBox.Text or "", "^%s*(.-)%s*$") or "")
+		local counts: { [string]: number } = {}
+		for pageName, items in pairs(pageItems) do
+			local matches = 0
+			for _, item in ipairs(items) do
+				local show = true
+				if q ~= "" then
+					show = false
+					if not item.isSection then
+						for _, key in ipairs(item.keys) do
+							if string.find(string.lower(t(key)), q, 1, true) then
+								show = true
+								break
+							end
+						end
+					end
+				end
+				item.frame.Visible = show
+				if show and not item.isSection then
+					matches = matches + 1
+				end
+			end
+			counts[pageName] = matches
+		end
+		if q ~= "" and (counts[activeTab] or 0) == 0 then
+			for _, tabName in ipairs(tabNames) do
+				if (counts[tabName] or 0) > 0 then
+					selectTab(tabName)
+					break
+				end
+			end
+		end
+	end
+
+	trackConn(searchBox:GetPropertyChangedSignal("Text"):Connect(applyFilter))
 
 	for name, info in pairs(tabButtons) do
 		trackConn(info.btn.Activated:Connect(function()
@@ -732,21 +1251,24 @@ do
 	trackConn(enBtn.Activated:Connect(function()
 		gui:SetAttribute("Language", "EN")
 	end))
-	trackConn(gui:GetAttributeChangedSignal("Language"):Connect(applyLanguage))
+	trackConn(gui:GetAttributeChangedSignal("Language"):Connect(function()
+		applyLanguage()
+		applyFilter()
+	end))
 
 	-- ===== bolinha preta com X =====
 	local bubble: TextButton = button(gui, "Bubble", "", 0, 0, BUBBLE, BUBBLE)
-	bubble.BackgroundColor3 = Color3.new(0, 0, 0)
+	bubble.BackgroundColor3 = Color3.fromRGB(4, 4, 6)
 	bubble.BackgroundTransparency = 0
 	bubble.Active = true
-	corner(bubble, 28)
-	local bubbleStroke = outline(bubble, ACCENT, 0.55, 1.5)
+	corner(bubble, 31)
+	local bubbleStroke = outline(bubble, theme.accent, 0.2, 2)
 
 	local ring: Frame = create("Frame", {
 		Name = "Ring",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(BUBBLE - 12, BUBBLE - 12),
+		Size = UDim2.fromOffset(BUBBLE - 14, BUBBLE - 14),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Active = false,
@@ -754,20 +1276,30 @@ do
 	corner(ring, BUBBLE)
 	outline(ring, WHITE, 0.9, 1)
 
+	local xBars: { Frame } = {}
 	for _, rot in ipairs({ 45, -45 }) do
 		local bar: Frame = create("Frame", {
 			Name = "X",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(24, 3),
+			Size = UDim2.fromOffset(26, 4),
 			Rotation = rot,
 			BackgroundColor3 = WHITE,
 			BorderSizePixel = 0,
 			Active = false,
 		}, bubble)
 		corner(bar, 2)
-		gradient(bar, WHITE, ACCENT_2).Rotation = 0
+		table.insert(xBars, bar)
 	end
+
+	local function paintBubble()
+		bubbleStroke.Color = theme.accent
+		bubbleStroke.Transparency = if isOpen then 0 else 0.25
+		for _, bar in ipairs(xBars) do
+			bar.BackgroundColor3 = if isOpen then theme.accent else WHITE
+		end
+	end
+	onTheme(paintBubble)
 
 	local vp0 = viewport()
 	bubble.Position = UDim2.fromOffset(16, math.floor(vp0.Y * 0.35))
@@ -781,16 +1313,16 @@ do
 				local vp = viewport()
 				panel.Position = UDim2.fromOffset(math.floor(vp.X / 2), math.floor(vp.Y / 2))
 			end
-			panelScale.Scale = fitScale * 0.9
+			panelScale.Scale = fitScale * 0.92
 			panel.Visible = true
 			tween(panelScale, 0.18, { Scale = fitScale })
 		else
 			panel.Visible = false
 		end
-		bubbleStroke.Transparency = if value then 0.05 else 0.55
+		paintBubble()
 	end
 
-	-- ===== arrastar (sem pulo: parte sempre da posição inicial) =====
+	-- ===== arrastar (parte sempre da posição inicial, sem pulo) =====
 	local function makeDraggable(
 		handle: GuiObject,
 		target: GuiObject,
@@ -872,9 +1404,11 @@ do
 		setOpen(not isOpen)
 	end, nil)
 
-	makeDraggable(header, panel, function()
+	local function panelSize(): (number, number)
 		return PANEL_W * fitScale, PANEL_H * fitScale
-	end, 0.5, 0.5, nil, { controls })
+	end
+	makeDraggable(header, panel, panelSize, 0.5, 0.5, nil, { controls })
+	makeDraggable(brandCard, panel, panelSize, 0.5, 0.5, nil, nil)
 
 	trackConn(hideBtn.Activated:Connect(function()
 		setOpen(false)
@@ -883,7 +1417,8 @@ do
 	-- ===== ajuste de tela =====
 	local function fitScreen()
 		local vp = viewport()
-		fitScale = math.max(0.4, math.min(1, (vp.X - 20) / PANEL_W, (vp.Y - 20) / PANEL_H))
+		local userScale = nearest(gui:GetAttribute("UiScale"), SCALE_OPTIONS, 1)
+		fitScale = math.max(0.4, math.min(userScale, (vp.X - 20) / PANEL_W, (vp.Y - 20) / PANEL_H))
 		if isOpen then
 			panelScale.Scale = fitScale
 		end
@@ -907,8 +1442,24 @@ do
 		fitScreen()
 	end
 
-	selectTab("Main")
-	applyLanguage()
+	extraRefresh = function()
+		selectTab(activeTab)
+		applyLanguage()
+		paintBubble()
+	end
+
+	for _, attr in ipairs({ "ThemeColor", "ThemeBg", "UiOpacity" }) do
+		trackConn(gui:GetAttributeChangedSignal(attr):Connect(function()
+			applyTheme()
+			queueSave()
+		end))
+	end
+	trackConn(gui:GetAttributeChangedSignal("UiScale"):Connect(function()
+		fitScreen()
+		queueSave()
+	end))
+
+	extraRefresh()
 end
 
 
