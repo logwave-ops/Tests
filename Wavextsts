@@ -99,4 +99,146 @@ local function runBoost()
 
     local count = 0
     for _, obj in ipairs(Workspace:GetDescendants()) do
-        pcall(optimize
+        pcall(optimizeInstance, obj)
+        count += 1
+        if count % CONFIG.BATCH_SIZE == 0 then
+            task.wait()
+        end
+    end
+    for _, obj in ipairs(Lighting:GetDescendants()) do
+        pcall(optimizeInstance, obj)
+    end
+
+    Workspace.DescendantAdded:Connect(function(obj)
+        pcall(optimizeInstance, obj)
+    end)
+    Lighting.ChildAdded:Connect(function()
+        task.defer(optimizeLighting)
+    end)
+end
+
+-- ================= CONTADOR DE FPS =================
+
+local function getGuiParent()
+    if gethui then
+        local ok, ui = pcall(gethui)
+        if ok and ui then return ui end
+    end
+    local ok, core = pcall(function() return game:GetService("CoreGui") end)
+    if ok and core then
+        local test = Instance.new("ScreenGui")
+        local pok = pcall(function() test.Parent = core end)
+        test:Destroy()
+        if pok then return core end
+    end
+    return player:WaitForChild("PlayerGui")
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "FPSBoostGui"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 999999
+gui.Parent = getGuiParent()
+
+local frame = Instance.new("Frame")
+frame.Name = "FPSFrame"
+frame.Size = UDim2.fromOffset(120, 40)
+frame.Position = UDim2.new(0, 20, 0, 60)
+frame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+frame.BackgroundTransparency = 0.25
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Parent = gui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = frame
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(90, 90, 90)
+stroke.Thickness = 1
+stroke.Parent = frame
+
+local label = Instance.new("TextLabel")
+label.Size = UDim2.fromScale(1, 1)
+label.BackgroundTransparency = 1
+label.Font = Enum.Font.GothamBold
+label.TextSize = 20
+label.TextColor3 = Color3.fromRGB(80, 255, 120)
+label.Text = "FPS: --"
+label.Parent = frame
+
+-- arrastar (toque e mouse)
+do
+    local dragging = false
+    local dragStart, startPos, dragInput
+
+    local function clampToScreen(pos)
+        local cam = Workspace.CurrentCamera
+        if not cam then return pos end
+        local vp = cam.ViewportSize
+        local x = math.clamp(pos.X.Offset, 0, math.max(0, vp.X - frame.AbsoluteSize.X))
+        local y = math.clamp(pos.Y.Offset, 0, math.max(0, vp.Y - frame.AbsoluteSize.Y))
+        return UDim2.new(0, x, 0, y)
+    end
+
+    frame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = frame.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    frame.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and input == dragInput then
+            local delta = input.Position - dragStart
+            frame.Position = clampToScreen(UDim2.new(
+                0, startPos.X.Offset + delta.X,
+                0, startPos.Y.Offset + delta.Y
+            ))
+        end
+    end)
+end
+
+-- cálculo de FPS (média a cada 0.5s)
+do
+    local frames = 0
+    local last = os.clock()
+
+    RunService.RenderStepped:Connect(function()
+        frames += 1
+        local now = os.clock()
+        local dt = now - last
+        if dt >= 0.5 then
+            local fps = math.floor(frames / dt + 0.5)
+            frames = 0
+            last = now
+
+            label.Text = "FPS: " .. fps
+            if fps >= 50 then
+                label.TextColor3 = Color3.fromRGB(80, 255, 120)
+            elseif fps >= 30 then
+                label.TextColor3 = Color3.fromRGB(255, 210, 60)
+            else
+                label.TextColor3 = Color3.fromRGB(255, 80, 80)
+            end
+        end
+    end)
+end
+
+task.spawn(runBoost)
